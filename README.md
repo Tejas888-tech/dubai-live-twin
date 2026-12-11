@@ -26,3 +26,7 @@ then open http://localhost:8000. With GitHub Pages enabled on this repository it
 ## Data
 
 Map data in the centre © OpenStreetMap contributors, available under the Open Database Licence (ODbL).
+
+## Live Dubai road traffic
+
+Open **Layers → Live traffic flow** and enter a TomTom browser API key to connect for the current browser session. For a public GitHub Pages deployment, set the repository Actions variable `TOMTOM_BROWSER_KEY` and run the **Build and publish** workflow. The key is visible to visitors, so use a dedicated browser key restricted to Traffic API and your site's origin. Traffic colours show current speeds relative to free flow. The moving 3D vehicles are simulated.
