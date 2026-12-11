@@ -21,7 +21,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build city.json from OpenStreetMap
-        run: python build_city.py
+        run: |
+          python build_city.py || {
+            echo "OpenStreetMap servers unavailable: reusing the last published city.json"
+            curl -fsSL --retry 4 --retry-delay 10 https://tejas888-tech.github.io/dubai-live-twin/city.json -o city.json
+          }
       - name: Collect site
         run: mkdir -p _site && cp index.html wide.js traffic.js city.json _site/
       - name: Configure public TomTom browser key
