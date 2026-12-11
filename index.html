@@ -141,13 +141,14 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
  <p>A miniature of Dubai, from Jebel Ali and the Marina to Deira and the airport. In Downtown, Business Bay and DIFC every building, road, lane, bridge, traffic light, tree, park and pool stands where the map puts it, and the Burj Khalifa rises to its 828 m. Around them the coast, the Creek, the Water Canal, the Palm, the main roads, the metro and the landmarks are placed by hand, and the ordinary buildings are raised district by district. The sun and its shadows are worked out for Dubai at the moment shown. The little cars keep right and queue at the mapped lights; the metro, the abras on the Creek and the planes into DXB keep timetables of their own.</p>
  <h3>How it knows</h3>
  <dl class="how"><dt style="--c:#7fc28f">Mapped</dt><dd>footprints, roads, lanes, lights and trees in the centre</dd><dt style="--c:#7fb3d5">Estimated</dt><dd>heights where no height or floor count is recorded</dd><dt style="--c:#e6c58c">Computed</dt><dd>the sun, the light and the shadows</dd><dt style="--c:#9aa0a6">Sketched</dt><dd>the city beyond the centre, placed by hand or by district rules</dd><dt style="--c:#c39bd3">Simulated</dt><dd>cars that queue at mapped lights, metro, abras, planes, lit windows</dd></dl>
- <p class="fine">Click any building to see where its height comes from. About one building in seven in the centre has a recorded height or floor count; the others are judged by footprint and kind. The Burj Khalifa is modelled by hand, stepping back around its spire. Live weather, buses, air quality and reported jams would need a small server, which this page does not have, so the weather chips are previews and the activity feed is simulated. Map data in the centre © OpenStreetMap contributors (ODbL).</p></div>
+ <p class="fine">Click any building to see where its height comes from. About one building in seven in the centre has a recorded height or floor count; the others are judged by footprint and kind. The Burj Khalifa is modelled by hand, stepping back around its spire. The TomTom traffic layer shows road speeds relative to free flow. Weather chips are previews and the activity feed is simulated. Map data in the centre © OpenStreetMap contributors (ODbL).</p></div>
 <div class="hud" id="toast" hidden><span id="ttx"></span><button id="tback">Back to now</button></div>
 <aside class="hud" id="bc" hidden><button class="x" id="bcx" aria-label="Close">×</button><div class="a" id="bca"></div><h3 id="bct"></h3><dl id="bcd"></dl><div class="rec" id="bcr"></div></aside>
 <div class="hud" id="ride" hidden><span id="rtx"></span><button id="rstop">Stop</button></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="wide.js"></script>
+<script src="traffic.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),D2R=Math.PI/180,lmsg=$('#lmsg'),lbar=document.querySelectorAll('#load .ink');
@@ -530,9 +531,47 @@ function recolor(){const leg=$('#leg'),note=$('#bnote');
  if(areaMesh){const a=areaMesh.geometry.attributes.color.array;a.set(areaCol0);if(future){const c=new THREE.Color(0xe2a43c),c8=new THREE.Color(AC[8]);for(let i=0;i<a.length;i+=3)if(Math.abs(a[i]-c8.r)<.002&&Math.abs(a[i+1]-c8.g)<.002)a.set([c.r,c.g,c.b],i)}areaMesh.geometry.attributes.color.needsUpdate=true}
  if(selB>=0)paintB(selB,0xf0b84a);bMesh.geometry.attributes.color.needsUpdate=true}
 /* layers */
+let liveTraffic, trafficStatus = '';
+function initTraffic() {
+ const status = message => {
+  $('#traffic-status').textContent = message;
+  trafficStatus = $('#traffic-flow').checked ? message : '';
+ };
+ liveTraffic = createTrafficLayer({THREE, scene, origin: D.o, status});
+ const form = $('#traffic-key');
+ const field = form.elements.namedItem('key');
+ const toggle = $('#traffic-flow');
+ const configuredKey = document.querySelector('meta[name="tomtom-browser-key"]')?.content || '';
+ let key = configuredKey;
+ try { key = sessionStorage.getItem('dubai-tomtom-browser-key') || key; } catch {}
+ toggle.checked = Boolean(key);
+ function apply() {
+  liveTraffic.configure(key, toggle.checked);
+  form.hidden = !toggle.checked || Boolean(configuredKey);
+  $('#traffic-legend').hidden = !toggle.checked;
+  liveTraffic.update(C.target, C.pose.dist);
+ }
+ form.onsubmit = event => {
+  event.preventDefault();
+  key = field.value.trim();
+  field.value = '';
+  try { sessionStorage.setItem('dubai-tomtom-browser-key', key); } catch {}
+  apply();
+ };
+ toggle.onchange = apply;
+ apply();
+ setInterval(() => {
+  if (!C.fly && !C.ptr.size) liveTraffic.update(C.target, C.pose.dist);
+ }, 2500);
+}
 function buildLayerPanel(){const nS=NODE.filter(n=>n.sig).length,cnt=k=>D.p.filter(p=>p[0]===k).length;
  const T=(k,ic,t,n,sub)=>`<label class="tg"><input type="checkbox" data-k="${k}" ${L[k]?'checked':''}><svg viewBox="0 0 24 24">${ic}</svg><span>${t}${sub?`<i>${sub}</i>`:''}</span><small>${n??''}</small></label>`;
- $('#lay').innerHTML=`<div class="sec" style="margin-top:0">Moving</div>${T('traffic','<path d="M5 15l2-6h10l2 6v3H5zM7 18v2M17 18v2"/>','Ambient traffic',CARS.length,'simulated')}${T('metro',ICON.metro,'Metro and monorail',TRAINS.length+' trains','simulated')}
+ $('#lay').innerHTML=`<div class="sec" style="margin-top:0">Road traffic</div>
+ <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="traffic-flow"><span>Live traffic flow</span></label>
+ <form id="traffic-key" hidden><input name="key" type="password" placeholder="TomTom browser API key" aria-label="TomTom browser API key" autocomplete="off" required><button type="submit">Connect</button></form>
+ <p class="n" id="traffic-status" role="status"></p>
+ <p class="n" id="traffic-legend" hidden>Green: near free flow · yellow/orange: slow · red: heavy delay or closure</p>
+ <div class="sec">Moving</div>${T('traffic','<path d="M5 15l2-6h10l2 6v3H5zM7 18v2M17 18v2"/>','Ambient traffic',CARS.length,'simulated')}${T('metro',ICON.metro,'Metro and monorail',TRAINS.length+' trains','simulated')}
  <div class="sec">Streets</div>${T('signals','<rect x="9" y="3" width="6" height="13" rx="2"/><path d="M12 16v5"/>','Traffic lights',nS)}${T('foot','<path d="M8 21l2-8 3 2v6M10 5a1.5 1.5 0 100-.1M13 8l3 3"/>','Footpaths',D.f.length)}${T('streets','<path d="M4 20L10 4M20 20L14 4M12 8v2M12 14v2"/>','Street names','')}
  <div class="sec">Nature</div>${T('trees','<path d="M12 21v-6M6 13a6 6 0 1112 0z"/>','Trees',D.t.length,(D.meta.trees_real||'')?'':'')}
  <div class="sec">Places</div>${T('pins','<circle cx="12" cy="10" r="3"/><path d="M12 21s-6-5.5-6-10.5a6 6 0 0112 0C18 15.5 12 21 12 21z"/>','Hotels, sights and cafés',D.p.length)}${T('labels','<path d="M4 7h16M4 12h10M4 17h13"/>','Neighbourhoods and landmarks','')}
@@ -663,7 +702,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
  C.update(dt);camDist=cam.position.distanceTo(C.target);adapt(ts);
  if(L.traffic)stepCars(dt,simNow);stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
  if(ts-lastS>500){lastS=ts;if(L.signals)stepSignals(simNow);if(follow)$('#rtx').textContent=follow.info()}
- if(ts-lastL>300){lastL=ts;light();if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;$('#cnt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · street cars simulated`}
+ if(ts-lastL>300){lastL=ts;light();if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;$('#cnt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · street cars simulated` + (trafficStatus ? ` · ${trafficStatus}` : '')}
  for(const f of LD.onFrame)f(dt,simNow,camDist,U.night.value);const W=SEA[season];scene.fog.near=W.near?camDist*W.near:camDist*.9+300;scene.fog.far=W.far?camDist*W.far+300:camDist*4.2+3200;
  if(particles.visible){const a=pPos,fall=season==='rain'?260:40,len=season==='rain'?7:2;for(let i=0;i<PN;i++){let y=PB[i*3+1]-fall*dt;if(y<0)y+=500;PB[i*3+1]=y;if(season==='sand')PB[i*3]+=dt*60;if(PB[i*3]>800)PB[i*3]-=1600;
   const x=C.target.x+PB[i*3],z=C.target.z+PB[i*3+2];a[i*6]=x;a[i*6+1]=y;a[i*6+2]=z;a[i*6+3]=x+(season==='sand'?len*3:0);a[i*6+4]=y+len;a[i*6+5]=z}pGeo.attributes.position.needsUpdate=true}
@@ -682,7 +721,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  const bk=P(25.1955,55.2745);OPEN={x:bk[0]+150,z:-bk[1]+250,dist:2300,az:322,tilt:34};const hv=/^#(-?[\d.]+),(-?[\d.]+),([\d.]+),(-?[\d.]+),([\d.]+)$/.exec(location.hash);HV=!!hv;C.snap(hv?{x:+hv[1],z:+hv[2],dist:+hv[3],az:+hv[4],tilt:+hv[5]}:{...OPEN,dist:OPEN.dist*1.7,az:OPEN.az-28,tilt:OPEN.tilt+9});
  $('#lsl').value=lsNow();$('#futn').textContent=`${BL.filter(b=>b.k===10).length} buildings and ${D.a.filter(a=>a[0]===8).length} sites in the centre are mapped as under construction; they turn amber.`;
  const h0=location.hash.slice(1);if(h0&&!HV){lastId=h0;goPlace(h0,false)}
- recolor();applyL();light();for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
+ initTraffic();recolor();applyL();light();for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
  const T=sunTimes(Date.now());post(`Sunrise ${fT.format(T.rise)} · sunset ${fT.format(T.set)}`,null,0,Date.now()-90000);
  started=true;$('#intro').hidden=true;requestAnimationFrame(t=>{last=t;frame(t);$('#load').classList.add('gone');setTimeout(()=>$('#load').remove(),1500);
   if(!HV&&!h0)setTimeout(()=>{if(!C.ptr.size&&!C.fly&&C.goal.dist>OPEN.dist*1.5)C.flyTo(OPEN,3.2)},350);setTimeout(()=>{if(!follow&&$('#bc').hidden)$('#intro').hidden=false},HV||h0?1800:3900);
