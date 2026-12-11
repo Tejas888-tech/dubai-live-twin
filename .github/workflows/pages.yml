@@ -23,7 +23,23 @@ jobs:
       - name: Build city.json from OpenStreetMap
         run: python build_city.py
       - name: Collect site
-        run: mkdir -p _site && cp index.html wide.js city.json _site/
+        run: mkdir -p _site && cp index.html wide.js traffic.js city.json _site/
+      - name: Configure public TomTom browser key
+        env:
+          TOMTOM_BROWSER_KEY: ${{ vars.TOMTOM_BROWSER_KEY }}
+        run: |
+          python - <<'PY'
+          from html import escape
+          from os import environ
+          from pathlib import Path
+
+          key = environ.get("TOMTOM_BROWSER_KEY", "").strip()
+          if key:
+              page = Path("_site/index.html")
+              html = page.read_text(encoding="utf-8")
+              meta = '<meta name="tomtom-browser-key" content="' + escape(key, quote=True) + '">'
+              page.write_text(html.replace("</head>", meta + "\n</head>", 1), encoding="utf-8")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
