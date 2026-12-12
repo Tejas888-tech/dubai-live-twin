@@ -3,7 +3,9 @@ Run: python build_city.py   (writes city.json next to index.html)"""
 import gzip, json, math, random, re, collections, sys, os, time, urllib.request, urllib.parse
 # Real (mapped) areas. The first is the original centre; each further box is drawn from map data too.
 BOXES = [("centre", (25.168, 55.248, 25.218, 55.308)),
-         ("garhoud-airport", (25.228, 55.325, 25.262, 55.385))]
+         ("garhoud-airport", (25.228, 55.325, 25.262, 55.385)),
+         ("marina", (25.060, 55.122, 25.097, 55.160)),
+         ("deira", (25.255, 55.293, 25.288, 55.335))]
 def query(box):
     S, W, N, E = box; b = f"({S},{W},{N},{E})"
     return ("[out:json][timeout:170];(" + "".join(f + b + ";" for f in [
