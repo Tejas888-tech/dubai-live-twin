@@ -98,7 +98,7 @@ window.wideBuild = function (LD) {
   rRW(gt, -2600, 2600, -680, 620, '#b4b1ab'); rRW(gt, -2000, 2000, 160, 220, '#77787a'); rRW(gt, -2223, 2223, -220, -160, '#77787a'); rRW(gt, -2300, 2300, -12, 12, '#9c9b98'); rRW(gt, -2300, 2300, 318, 342, '#9c9b98'); rRW(gt, -2300, 2300, -342, -318, '#9c9b98');
   grid(gt, '#cbc8c2', 11);
   gt.globalCompositeOperation = 'destination-out'; water(gt, '#000');
-  gt.globalCompositeOperation = 'source-over'; core(gt, GC);
+  gt.globalCompositeOperation = 'source-over'; gt.save(); pLL(gt, LAND, 1); gt.clip(); core(gt, GC); gt.restore(); // mapped areas: ground only on land, their own water comes from the map
   const gg = cv(Math.min(2048, TS)); gg.fillStyle = '#000'; gg.fillRect(0, 0, gg.canvas.width, gg.canvas.width); grid(gg, '#5e4420', 16); core(gg, '#000');
   const mk = cv(MS); mk.fillStyle = '#000'; mk.fillRect(0, 0, MS, MS); land(mk, '#fff');
   for (const p of PARKS) eLL(mk, p[1], p[2], p[3], p[4], p[5], '#808080'); rRW(mk, -2700, 2700, -700, 640, '#808080');
