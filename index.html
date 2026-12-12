@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Living Dubai</title>
+<meta name="description" content="A live 3D miniature of Dubai in your browser: Downtown, Business Bay and DIFC building by building, the real sun, live road traffic and the whole city around them.">
+<meta name="theme-color" content="#14181d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314181d'/%3E%3Cpath d='M8 52h48M14 52V40h6v12M44 52V36h6v16M24 52V34h4v-8h2v-8h1V8l1 10h1v8h2v8h4v18' fill='none' stroke='%23e6c58c' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="canonical" href="https://tejas888-tech.github.io/dubai-live-twin/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Living Dubai">
+<meta property="og:title" content="Living Dubai">
+<meta property="og:description" content="Where the desert meets the sky, alive at every hour. A live 3D miniature of Dubai in your browser: Downtown, Business Bay and DIFC building by building, the real sun, live road traffic and the whole city around them.">
+<meta property="og:url" content="https://tejas888-tech.github.io/dubai-live-twin/">
+<meta property="og:image" content="https://tejas888-tech.github.io/dubai-live-twin/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Downtown Dubai and the Burj Khalifa in the Living Dubai 3D twin">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Living Dubai">
+<meta name="twitter:description" content="A live 3D miniature of Dubai in your browser: Downtown, Business Bay and DIFC building by building, the real sun, live road traffic and the whole city around them.">
+<meta name="twitter:image" content="https://tejas888-tech.github.io/dubai-live-twin/social.jpg">
 <meta name="claude:search" content="Living Dubai: a living 3D miniature of Dubai in the browser, from the Marina and the Palm to Deira and the airport, with Downtown and Business Bay drawn building by building. Fly over the Burj Khalifa, watch simulated cars stop at real traffic lights, preview the light at any hour or in sandstorm, rain and fog, and click a building for its height and use. Like a SimCity-style city model or urban digital twin.">
 <meta name="theme-color" content="#14181d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -136,7 +152,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 <section class="hud feed" id="feed"><button id="fh" aria-expanded="true">City activity <small>simulated</small><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4"/></svg></button><ol id="fl"></ol></section>
 <footer class="hud" id="cnt">–</footer>
 <div class="card" id="intro"><p>The sun is real. Downtown, Business Bay and DIFC stand building by building where the map puts them; the rest of Dubai is sketched around them. Click a car or a train to ride along.</p>
- <p class="m">Drag to move, right-drag to turn and tilt, scroll to zoom. Street cars are simulated.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
+ <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Street cars are simulated.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
 <div class="pop" id="p-about" hidden><h3>About</h3>
  <p>A miniature of Dubai, from Jebel Ali and the Marina to Deira and the airport. In Downtown, Business Bay and DIFC every building, road, lane, bridge, traffic light, tree, park and pool stands where the map puts it, and the Burj Khalifa rises to its 828 m. Around them the coast, the Creek, the Water Canal, the Palm, the main roads, the metro and the landmarks are placed by hand, and the ordinary buildings are raised district by district. The sun and its shadows are worked out for Dubai at the moment shown. The little cars keep right and queue at the mapped lights; the metro, the abras on the Creek and the planes into DXB keep timetables of their own.</p>
  <h3>How it knows</h3>
@@ -217,6 +233,8 @@ function inj(m,vd,vb,fd,fb,anchor='#include <emissivemap_fragment>'){m.onBeforeC
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uNight;uniform float uWet;\n'+fd).replace(anchor,anchor+'\n'+fb)};return m}
 
 /* ---------- small helpers ---------- */
+/* once the GPU holds a static mesh, its JavaScript copy is only dead weight: drop it (keep= attributes still read later) */
+function lean(g,keep){for(const k in g.attributes)if(!(keep||[]).includes(k)){const a=g.attributes[k];if(!a.array)continue;a.onUpload(function(){this.array=null})}if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox&&keep&&keep.includes('position'))g.computeBoundingBox();return g}
 function geoFrom(pos,nor,col,extra){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));if(nor)g.setAttribute('normal',new THREE.BufferAttribute(nor,3));if(col)g.setAttribute('color',new THREE.BufferAttribute(col,3));if(extra)for(const k in extra)g.setAttribute(k,extra[k]);return g}
 function merge(list){let n=0;const parts=list.map(([g,c])=>{g=g.index?g.toNonIndexed():g;g.computeVertexNormals();n+=g.attributes.position.count;return[g,new THREE.Color(c)]});
  const p=new Float32Array(n*3),no=new Float32Array(n*3),co=new Float32Array(n*3);let o=0;for(const[g,c]of parts){p.set(g.attributes.position.array,o*3);no.set(g.attributes.normal.array,o*3);for(let i=0;i<g.attributes.position.count;i++){co[(o+i)*3]=c.r;co[(o+i)*3+1]=c.g;co[(o+i)*3+2]=c.b}o+=g.attributes.position.count}return geoFrom(p,no,co)}
@@ -250,7 +268,7 @@ function buildAreas(){const P3=[],CO=[],WP=[];const c=new THREE.Color();
  const n=new Float32Array(P3.length);for(let i=1;i<n.length;i+=3)n[i]=1;
  areaCol0=new Float32Array(CO);areaMesh=new THREE.Mesh(geoFrom(new Float32Array(P3),n,new Float32Array(CO)),new THREE.MeshLambertMaterial({vertexColors:true}));areaMesh.receiveShadow=true;scene.add(areaMesh);
  const wn=new Float32Array(WP.length);for(let i=1;i<wn.length;i+=3)wn[i]=1;
- waterMesh=new THREE.Mesh(geoFrom(new Float32Array(WP),wn),new THREE.MeshPhongMaterial({color:0x58a6c2,specular:0x88aabb,shininess:80}));waterMesh.receiveShadow=true;scene.add(waterMesh)}
+ waterMesh=new THREE.Mesh(lean(geoFrom(new Float32Array(WP),wn)),new THREE.MeshPhongMaterial({color:0x58a6c2,specular:0x88aabb,shininess:80}));waterMesh.receiveShadow=true;scene.add(waterMesh)}
 
 /* ---------- build: roads ---------- */
 const EDG=[],NODE=[];let roadMesh,footMesh,signalMesh,sigHead;
@@ -280,12 +298,12 @@ function buildRoads(){const P3=[],UV=[],AR=[],SK=[],PIL=[];const LW=[3.6,3.6,3.5
    for(int k=1;k<8;k++){if(float(k)>=vR.x)break;float dd=abs(uu-lw*float(k));bool ctr=vR.w<.5&&abs(float(k)-vR.x*.5)<.1;mk=max(mk,step(dd,ctr?.12:.07)*(ctr?1.:step(fract(vUV.y/11.),.45))*step(.5,vR.z+.6));}
    float edg=step(.35,ed)*step(ed,.5)*vR.z;vec3 mc=mix(vec3(.96,.96,.94),vec3(.9,.74,.26),edg);diffuseColor.rgb=mix(diffuseColor.rgb,mc,mk*(1.-uWet*.4));diffuseColor.rgb*=1.-uWet*.28;
    totalEmissiveRadiance+=uNight*vec3(1.,.64,.3)*(.13+.2*vR.z)+mk*uNight*vec3(.12);`);
- m.extensions={derivatives:true};roadMesh=new THREE.Mesh(g,m);roadMesh.receiveShadow=true;scene.add(roadMesh);
+ m.extensions={derivatives:true};lean(g);roadMesh=new THREE.Mesh(g,m);roadMesh.receiveShadow=true;scene.add(roadMesh);
  const sg=geoFrom(new Float32Array(SK));sg.computeVertexNormals();const sk=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({color:0xb9b4aa,side:THREE.DoubleSide}));sk.castShadow=true;scene.add(sk);
  const pg=new THREE.BoxGeometry(1.8,1,1.8);pg.translate(0,.5,0);const pm=inst(pg,new THREE.MeshLambertMaterial({color:0xc4bfb6}),PIL.length,true);PIL.forEach((p,i)=>wM(pm.instanceMatrix.array,i,p[0],0,-p[1],1,0,1,Math.max(.1,p[2]-1.2),1));scene.add(pm);
  /* footpaths */
  const FP=[];for(const f of D.f){const pts=[];for(let i=0;i<f.length;i+=2)pts.push(f[i],f[i+1],0);ribbon(pts,2.4,FP,null,null,null,.08)}
- const fg=geoFrom(new Float32Array(FP));fg.computeVertexNormals();footMesh=new THREE.Mesh(fg,new THREE.MeshLambertMaterial({color:0xcdc8be}));footMesh.receiveShadow=true;scene.add(footMesh);
+ const fg=geoFrom(new Float32Array(FP));fg.computeVertexNormals();lean(fg);footMesh=new THREE.Mesh(fg,new THREE.MeshLambertMaterial({color:0xcdc8be}));footMesh.receiveShadow=true;scene.add(footMesh);
  /* traffic lights */
  const S=NODE.map((n,i)=>[n,i]).filter(q=>q[0].sig);const pole=new THREE.CylinderGeometry(.12,.15,5.2,6);pole.translate(0,2.6,0);
  signalMesh=inst(pole,new THREE.MeshLambertMaterial({color:0x4a4f55}),S.length,true);const hg=new THREE.BoxGeometry(.5,1.3,.5);hg.translate(0,5.4,0);
@@ -315,8 +333,8 @@ function buildStreets(){const N=NODE.length,deg=new Uint16Array(N),nw=new Float3
  const sg=geoFrom(new Float32Array(SW),null,null,{uv:new THREE.BufferAttribute(su,2)});sg.computeVertexNormals();
  const tc=document.createElement('canvas');tc.width=tc.height=64;const tx=tc.getContext('2d');tx.fillStyle='#fff';tx.fillRect(0,0,64,64);tx.fillStyle='#d9d6d0';tx.fillRect(0,0,64,3);tx.fillRect(0,0,3,64);tx.fillRect(0,31,64,2);tx.fillRect(31,0,2,64);
  const tt=new THREE.CanvasTexture(tc);tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.anisotropy=4;
- const swm=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({color:0xdcd5c8,map:tt}));swm.receiveShadow=true;scene.add(swm);
- const cg=geoFrom(new Float32Array(CB));cg.computeVertexNormals();const cbm=new THREE.Mesh(cg,new THREE.MeshLambertMaterial({color:0xe4e0d8,side:THREE.DoubleSide}));scene.add(cbm);
+ lean(sg);const swm=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({color:0xdcd5c8,map:tt}));swm.receiveShadow=true;scene.add(swm);
+ const cg=geoFrom(new Float32Array(CB));cg.computeVertexNormals();lean(cg);const cbm=new THREE.Mesh(cg,new THREE.MeshLambertMaterial({color:0xe4e0d8,side:THREE.DoubleSide}));scene.add(cbm);
  /* zebra crossings */
  const zg=new THREE.PlaneGeometry(1,1);zg.rotateX(-Math.PI/2);const nCW=CW.length/6,aWd=new Float32Array(nCW);
  const zm=inj(new THREE.MeshLambertMaterial({color:0xf1efe9,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'attribute float aWd;varying vec2 vC;varying float vWd;','vC=uv;vWd=aWd;','varying vec2 vC;varying float vWd;',
@@ -340,7 +358,7 @@ function at(e,s,o){const c=e.cum,f=e.f;let i=1;while(i<c.length-1&&c[i]<s)i++;co
 
 /* ---------- build: buildings ---------- */
 let bMesh,BL=[],bTri=[],bVert=[],bCol;
-function buildBuildings(){const isGlass=b=>b[1]>45&&b[3]!==1&&b[3]!==10&&b[3]!==8,hasHip=b=>{if(b[7].length!==8||b[3]!==1&&b[3]!==2||b[1]>13||b[0]===446646206)return false;const f=b[7],a=Math.abs((f[0]*f[3]-f[2]*f[1])+(f[2]*f[5]-f[4]*f[3])+(f[4]*f[7]-f[6]*f[5])+(f[6]*f[1]-f[0]*f[7]))/2;return a>40&&a<900&&hash(Math.abs(b[0])*3.3+.2)<.72},hasPar=b=>b[0]!==446646206&&!isGlass(b)&&b[3]!==10&&b[3]!==7&&b[1]>3.5&&!hasHip(b);
+function buildBuildings(){const isGlass=b=>b[1]>45&&b[3]!==1&&b[3]!==10&&b[3]!==8,hasHip=b=>{if(b[7].length!==8||b[3]!==1&&b[3]!==2||b[1]>13||b[0]===446646206)return false;const f=b[7],a=Math.abs((f[0]*f[3]-f[2]*f[1])+(f[2]*f[5]-f[4]*f[3])+(f[4]*f[7]-f[6]*f[5])+(f[6]*f[1]-f[0]*f[7]))/2;return a>40&&a<900&&hash(Math.abs(b[0])*3.3+.2)<.72},hasPar=b=>b[0]>0&&b[0]!==446646206&&!isGlass(b)&&b[3]!==10&&b[3]!==7&&b[1]>3.5&&!hasHip(b);
  let nv=0;for(const b of D.b){const n=b[7].length/2;nv+=n*6*(hasPar(b)?3:1)+(n-2)*3+(hasHip(b)?18:0)}
  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),uv=new Float32Array(nv*2),aw=new Float32Array(nv),af=new Float32Array(nv*3),av=new Float32Array(nv*2);let v=0;const c=new THREE.Color(),cr=new THREE.Color();
  let H=0,VV=0,FG=0;
@@ -377,7 +395,7 @@ function buildBuildings(){const isGlass=b=>b[1]>45&&b[3]!==1&&b[3]!==10&&b[3]!==
    if(glass&&h>60&&ar>200){const r=Math.sqrt(ar)*.32;if(inside(cx,cy,r*.6))RT.push(cx,cy,h,r*1.4,Math.min(7,3+h*.02),r*1.1,rnd()*3.14,.62);if(h>150&&inside(cx,cy,1))MS.push(cx,cy,h+Math.min(7,3+h*.02),h*.06)}
    else if(ar>90){const cnt=ar<350?1:ar<1400?2:ar<4000?3:4;for(let q=0;q<cnt;q++){for(let tr=0;tr<7;tr++){const w=1.4+rnd()*2.6,d=1.2+rnd()*2,x=x0+(x1-x0)*(.15+rnd()*.7),y=y0+(y1-y0)*(.15+rnd()*.7);if(inside(x,y,Math.max(w,d)*.75+.8)){RT.push(x,y,h,w,1.1+rnd()*1.4,d,Math.atan2(f[3]-f[1],f[2]-f[0]),.55+rnd()*.25);break}}}
     if((k===1||k===2)&&h<40){const x=x0+(x1-x0)*(.2+rnd()*.6),y=y0+(y1-y0)*(.2+rnd()*.6);if(inside(x,y,1.6))TK.push(x,y,h,.7+rnd()*.3)}}}}
- const g=geoFrom(pos,nor,col,{aUV:new THREE.BufferAttribute(uv,2),aW:new THREE.BufferAttribute(aw,1),aF:new THREE.BufferAttribute(af,3),aV:new THREE.BufferAttribute(av,2)});bCol=col.slice();
+ const g=geoFrom(pos,nor,col,{aUV:new THREE.BufferAttribute(uv,2),aW:new THREE.BufferAttribute(aw,1),aF:new THREE.BufferAttribute(af,3),aV:new THREE.BufferAttribute(av,2)});bCol=new Uint8Array(col.length);for(let i=0;i<col.length;i++)bCol[i]=Math.round(col[i]*255);lean(g,['position','color']);
  /* walls were emitted counter-clockwise seen from outside */
  const m=inj(new THREE.MeshLambertMaterial({vertexColors:true}),'attribute vec2 aUV;attribute float aW;attribute vec3 aF;attribute vec2 aV;varying vec2 vU;varying float vW;varying vec3 vF;varying vec2 vV;varying vec3 vWP;','vU=aUV;vW=aW;vF=aF;vV=aV;vWP=transformed;',
   'varying vec2 vU;varying float vW;varying vec3 vF;varying vec2 vV;varying vec3 vWP;float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
@@ -417,7 +435,7 @@ function buildBK(){bkI=BL.findIndex(b=>b.id===446646206);if(bkI<0)return;const b
  for(let w=0;w<3;w++){const a=w*2*Math.PI/3+Math.PI/2;let y0=0;tiers.forEach((t,i)=>{const y1=t[0]-(i?w*24:w*12),h=y1-y0,L=t[1]-w*4;if(h<4)return;bx(bkMat,L,h,26,Math.cos(a)*(L/2+6),y0+h/2,-Math.sin(a)*(L/2+6),a);y0=y1})}
  cy2(bkMat,14,20,610,305);cy2(bkSteel,7,13,90,655,10);cy2(bkSteel,.8,6,130,765,8);g.position.set(cx,0,-cy);g.rotation.y=.35;g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);bkG=g}
 function paintB(i,hex){const[v0,v1]=bVert[i],c=new THREE.Color(hex),a=bMesh.geometry.attributes.color.array;for(let v=v0;v<v1;v++){a[v*3]=c.r;a[v*3+1]=c.g;a[v*3+2]=c.b}}
-function restoreB(i){const[v0,v1]=bVert[i],a=bMesh.geometry.attributes.color.array;a.set(bCol.subarray(v0*3,v1*3),v0*3)}
+function restoreB(i){const[v0,v1]=bVert[i],a=bMesh.geometry.attributes.color.array;for(let j=v0*3;j<v1*3;j++)a[j]=bCol[j]/255}
 
 /* ---------- trees ---------- */
 let palmM,roundM,roundMat;const TREEM=[];
@@ -495,6 +513,7 @@ const dH=ms=>((ms/36e5+4)%24+24)%24,dayStart=ms=>Math.floor((ms+144e5)/864e5)*86
 let ST={d:-1};function sunTimes(ms){const d=dayStart(ms);if(d===ST.d)return ST;let rise=0,set=0,pv=null;for(let m=0;m<=1440;m+=3){const a=sunPos(d+m*6e4,25.19,55.28).alt/D2R+.833;if(pv!==null){if(pv<0&&a>=0)rise=d+m*6e4;if(pv>=0&&a<0)set=d+m*6e4}pv=a}return ST={d,rise,set}}
 
 /* ---------- state ---------- */
+if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to move, pinch to zoom, twist with two fingers to turn. Tap a car or train to ride along. Street cars are simulated.'}
 let OPEN=null,HV=false,simNow=Date.now(),playOff=0,lightAt=null,season='actual',follow=null,fly=null,camDist=1800,selB=-1,colorBy='plain',future=false,started=false;
 const L={traffic:true,metro:true,signals:true,trees:true,pins:true,streets:true,labels:true,shadows:!LOW,foot:true};
 /* weather particles */
@@ -592,7 +611,7 @@ let saved=[];try{saved=JSON.parse(localStorage.getItem('living-dubai-saved')||'[
 function drawSaved(){$('#ps').innerHTML=saved.length?saved.map((s,i)=>`<button data-i="${i}">${esc(s.n)}</button>`).join(''):'<span class="n">None yet.</span>'}
 $('#ps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=saved[+b.dataset.i];follow=null;$('#ride').hidden=true;if(s.p){C.gy=s.p.y||0;C.flyTo(s.p)}else{const v=new THREE.Vector3(...s.t);C.gy=v.y;C.flyTo(offPose(v,new THREE.Vector3(...s.o)))}closePops('')};
 $('#savev').onclick=()=>{const t=C.target;let n='View',bd=1e12;for(const q of NBH){const[x,y]=P(q[1],q[2]),d=(x-t.x)**2+(y+t.z)**2;if(d<bd){bd=d;n=q[0]}}saved.push({n:n+' '+fT.format(Date.now()),p:{x:C.goal.x,z:C.goal.z,dist:C.goal.dist,az:C.goal.az,tilt:C.goal.tilt,y:C.gy}});try{localStorage.setItem('living-dubai-saved',JSON.stringify(saved))}catch(e){}drawSaved()};
-$('#q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();$('#qh').hidden=!!q;$('#qr').innerHTML=q?PLACES.filter(p=>p.n.toLowerCase().includes(q)).slice(0,14).map(p=>`<li><button data-k="${esc(p.id)}"><span>${esc(p.n)}</span><small>${esc(p.k)}</small></button></li>`).join(''):''});
+$('#q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();$('#qh').hidden=!!q;$('#qr').innerHTML=q?PLACES.filter(p=>p.n.toLowerCase().includes(q)).slice(0,14).map(p=>`<li><button data-k="${esc(p.id)}"><span>${esc(p.n)}</span><small>${esc(p.k)}</small></button></li>`).join('')||`<li class="none" style="padding:8px 10px;opacity:.7;list-style:none">Nothing called “${esc(e.target.value.trim())}” in the twin yet</li>`:''});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){const b=$('#qr button');if(b)b.click()}});
 $('#qr').addEventListener('click',e=>{const b=e.target.closest('button');if(b){goPlace(b.dataset.k);closePops('')}});
 function buildPlaces(){VIEWS.forEach(v=>{const[x,y]=P(v[1],v[2]);PLACES.push({id:v[4],n:v[0],k:'View',v:V3(x,y,v[3]>2000?0:60),d:v[3],b:-1})});
@@ -641,17 +660,19 @@ const o5=[0,0,0,0,0];
 function sigGreen(n,dx,dy,t){const ph=Math.floor((t/1000+n.ph)/32)%2;return(Math.abs(dx)>Math.abs(dy)?0:1)===ph}
 function rush(h){return .3+.7*Math.max(Math.exp(-(((h-8)/1.4)**2)),Math.exp(-(((h-18.5)/2)**2)),h>10&&h<23?.55:.1)}
 let lastEv=0,lastQ=new Map();
+/* a car that reaches a road with no way on is put back somewhere else in the network, spread out, instead of piling up at the dead end */
+function respawnCar(k){for(let t=0;t<12;t++){const i=Math.floor(rnd()*EDG.length),e=EDG[i];if(e.tun||e.c>5||e.L<40||!NODE[e.o?e.b:e.a].out.length&&!NODE[e.b].out.length)continue;k.e=i;k.dir=e.o?1:(rnd()<.5?1:-1);k.s=rnd()*e.L*.8;k.v=e.v;const nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));k.lane=Math.min(k.lane,nl-1);return}k.s=0}
 function stepCars(dt,t){const h=dH(t),act=Math.round(CARS.length*rush(h)),a=cMesh.instanceMatrix.array,sc=cl(camDist/1400,1,3.2);
- const groups=new Map();for(let i=0;i<CARS.length;i++){const k=CARS[i];k.on=i<act;if(!k.on)continue;const key=k.e*2+(k.dir>0?0:1);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(k)}
+ const groups=new Map();for(let i=0;i<CARS.length;i++){const k=CARS[i];k.on=i<act;if(!k.on)continue;const key=(k.e*2+(k.dir>0?0:1))*8+Math.min(7,k.lane);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(k)}
  lastQ=new Map();
- for(const[key,g]of groups){g.sort((x,y)=>y.s-x.s);const e=EDG[key>>1],dir=key&1?-1:1,end=dir>0?e.b:e.a,n=NODE[end];
-  let limit=Infinity;if(n.sig){const p=at(e,dir>0?e.L-1:1,o5);const red=!sigGreen(n,o5[3]*dir,o5[4]*dir,t);if(red)limit=e.L-8}
-  let q=0;const lim0=limit;for(const k of g){const tgt=k.v*k.sv*(1-.6*e.slow);const want=k.s+tgt*dt;const lm=(limit===lim0&&k.s>e.L-9)?Infinity:limit;const s=Math.min(want,lm);k.stop=s<want-.01;k.cv=k.stop?0:tgt;if(k.stop)q++;k.s=Math.max(k.s,Math.min(s,k.s+tgt*dt));limit=k.s-6.8}
-  if(q>2)lastQ.set(key,q)}
+ for(const[key,g]of groups){g.sort((x,y)=>y.s-x.s);const ek=key>>3,e=EDG[ek>>1],dir=ek&1?-1:1,end=dir>0?e.b:e.a,n=NODE[end],nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));
+  let limit=Infinity,red=false;if(n.sig){const p=at(e,dir>0?e.L-1:1,o5);red=!sigGreen(n,o5[3]*dir,o5[4]*dir,t);if(red)limit=e.L-8}
+  let q=0;const lim0=limit;for(const k of g){const tgt=k.v*k.sv*(1-.6*e.slow);const want=k.s+tgt*dt;const lm=(limit===lim0&&k.s>e.L-9)?Infinity:limit;const s=Math.min(want,lm);k.stop=s<want-.01;k.cv=k.stop?0:tgt;if(k.stop&&red&&k.s>e.L-8-6.8*(q+1)-2)q++;else if(k.stop&&nl>1&&!(red&&k.s>e.L-60)&&rnd()<dt*.8)k.lane=(k.lane+1+Math.floor(rnd()*(nl-1)))%nl;k.s=Math.max(k.s,Math.min(s,k.s+tgt*dt));limit=k.s-6.8}
+  if(q>2&&q>(lastQ.get(ek)||0))lastQ.set(ek,q)}
  for(let i=0;i<CARS.length;i++){const k=CARS[i];if(!k.on){wM(a,i,0,-500,0,1,0,0,0,0);continue}let e=EDG[k.e];
   if(k.s>=e.L){const end=k.dir>0?e.b:e.a;const outs=NODE[end].out.filter(o=>!(o[0]===k.e&&o[1]===-k.dir)&&!EDG[o[0]].tun||NODE[end].out.length===1);
    const opts=outs.length?outs:NODE[end].out;let best=opts[0],tw=0;for(const o of opts){const w=[6,4,5,4,3,2,.5][EDG[o[0]].c];tw+=w;if(rnd()*tw<w)best=o}
-   if(!best){k.s=0;continue}k.s-=e.L;k.e=best[0];k.dir=best[1];e=EDG[k.e];const nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));k.lane=Math.min(k.lane,nl-1);k.v=e.v}
+   if(!best){respawnCar(k);continue}k.s-=e.L;k.e=best[0];k.dir=best[1];e=EDG[k.e];const nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));k.lane=Math.min(k.lane,nl-1);k.v=e.v}
   const s=k.dir>0?k.s:e.L-k.s;at(e,cl(s,0,e.L),o5);const dx=o5[3]*k.dir,dy=o5[4]*k.dir,nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));
   const off=e.o?(k.lane+.5)*e.lw-e.l*e.lw/2:(k.lane+.5)*e.lw;const x=o5[0]+dy*off,y=o5[1]-dx*off,z=o5[2]+.12+(6-e.c)*.03;
   CP[i*3]=x;CP[i*3+1]=z+1;CP[i*3+2]=-y;wM(a,i,x,e.tun?-500:z,-y,dx,dy,sc,sc,sc)}
@@ -668,7 +689,7 @@ function stepFountain(t){const h=dH(t),mm=(h%1)*60,show=((h>=18&&h<23)||(h>=13&&
  const a=fMesh.instanceMatrix.array,A=P(25.19545,55.2747),B=P(25.1957,55.2776),s=t/1000;for(let i=0;i<FJ;i++){const u=i/(FJ-1),x=A[0]+(B[0]-A[0])*u,y=A[1]+(B[1]-A[1])*u+Math.sin(u*Math.PI*3)*14;const hh=show?10+95*Math.abs(Math.sin(s*1.4+i*.31))*(.4+.6*Math.abs(Math.sin(s*.37))):0;wM(a,i,x,0,-y,1,0,show?1:0,hh,show?1:0)}fMesh.instanceMatrix.needsUpdate=true}
 function stepSignals(t){const S=sigHead.userData.nodes,c=new THREE.Color();S.forEach((n,i)=>{const ph=((t/1000+n.ph)%32)/32;sigHead.setColorAt(i,c.setHex(ph>.9?0xf0b030:(Math.floor((t/1000+n.ph)/32)%2?0xd8402e:0x3fbf5f)))});sigHead.instanceColor.needsUpdate=true}
 function events(t){const post2=(a,b,c)=>post(a,b,c,t);let best=null;for(const[k,q]of lastQ)if(!best||q>best[1])best=[k,q];
- const r=rnd();if(best&&best[1]>4&&r<.5){const e=EDG[best[0]>>1];const p=at(e,e.L/2,[]);post2(`Queue of ${best[1]} cars at the lights on ${e.nm>=0?D.names[e.nm]:'a side street'}`,V3(p[0],p[1],p[2]),best[1]>8)}
+ const r=rnd();if(best&&best[1]>4&&r<.5){const e=EDG[best[0]>>1];const p=at(e,e.L/2,[]);const sg=NODE[(best[0]&1)?e.a:e.b].sig;post2(`${sg?'Queue of':'Slow traffic:'} ${best[1]} cars ${sg?'at the lights':'queued'} on ${e.nm>=0?D.names[e.nm]:'a side street'}`,V3(p[0],p[1],p[2]),best[1]>8)}
  else if(r<.75){const e=EDG[(rnd()*EDG.length)|0];if(e.c<=3&&e.nm>=0){e.slow=1;setTimeout(()=>e.slow=0,90000);const p=at(e,e.L/2,[]);post2(`Slow traffic on ${D.names[e.nm]}`,V3(p[0],p[1],p[2]),0)}}
 }
 
@@ -687,11 +708,19 @@ function light(){const t=lightAt||(Date.now()+playOff);const s=sunPos(t,25.19,55
  const sa=sunPos(now,25.19,55.28).alt;$('#wx').textContent=(sa>0?`Sun ${Math.round(sa/D2R)}° · sets ${fT.format(T.set)}`:`Sun down · rises ${fT.format(now<T.rise?T.rise:T.rise+864e5)}`)+' · UTC+4'}
 
 /* ---------- labels per frame ---------- */
-function labels(){const W=innerWidth,H=innerHeight,tx=C.target.x,tz=C.target.z,far=camDist*3.2+600;
+/* labels: districts first, then landmarks, pins and streets; a label that would overlap one already placed, or the panels, waits */
+let RSV=[],rsvAt=0;const LPRI=l=>l.pin?2:l.e.classList.contains('nb')?0:l.e.classList.contains('lm')?1:3;
+function labels(){const W=innerWidth,H=innerHeight,tx=C.target.x,tz=C.target.z,far=camDist*3.2+600,now=performance.now();
+ if(now-rsvAt>400){rsvAt=now;RSV=[];for(const el of document.querySelectorAll('.hud.tl,#bar,#feed,#cnt,#intro,#bc,#ride,#toast,.pop:not([hidden])')){if(el.hidden||!el.getClientRects().length)continue;const r=el.getBoundingClientRect();if(r.width&&r.height)RSV.push([r.left-4,r.top-4,r.right+4,r.bottom+4])}}
+ const cand=[];
  for(const l of LABS){let show=camDist>=l.min&&camDist<=l.max;if(show){const c=l.e.classList;if(l.pin)show=L.pins&&!l.e.dataset.off;else if(c.contains('st'))show=L.streets;else show=L.labels}
-  if(show){const dx=l.v.x-tx,dz=l.v.z-tz;if(dx*dx+dz*dz>far*far)show=false}
+  let d2=0;if(show){const dx=l.v.x-tx,dz=l.v.z-tz;d2=dx*dx+dz*dz;if(d2>far*far)show=false}
   if(show){tv.copy(l.v).project(cam);show=tv.z<1&&Math.abs(tv.x)<1.02&&Math.abs(tv.y)<1.02}
-  if(show){l.e.style.transform=`translate(${((tv.x+1)/2*W)|0}px,${((1-tv.y)/2*H)|0}px) translate(-50%,-50%)`;if(!l.vis){l.e.style.display=l.pin?'grid':'block';l.vis=true}}else if(l.vis){l.e.style.display='none';l.vis=false}}}
+  if(show)cand.push([l,((tv.x+1)/2*W)|0,((1-tv.y)/2*H)|0,LPRI(l)*1e12+d2+(l.vis?0:2e5)]);else if(l.vis){l.e.style.display='none';l.vis=false}}
+ cand.sort((a,b)=>a[3]-b[3]);const acc=RSV.slice();
+ for(const[l,x,y]of cand){if(l.w==null){l.e.style.display=l.pin?'grid':'block';l.w=l.e.offsetWidth||40;l.h=l.e.offsetHeight||16;if(!l.vis)l.e.style.display='none'}
+  const r=[x-l.w/2-3,y-l.h/2-2,x+l.w/2+3,y+l.h/2+2];let ok=r[0]>=2&&r[2]<=W-2&&r[1]>=2&&r[3]<=H-2;if(ok)for(const q of acc)if(r[0]<q[2]&&r[2]>q[0]&&r[1]<q[3]&&r[3]>q[1]){ok=false;break}
+  if(ok){acc.push(r);l.e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`;if(!l.vis){l.e.style.display=l.pin?'grid':'block';l.vis=true}}else if(l.vis){l.e.style.display='none';l.vis=false}}}
 
 /* ---------- loop ---------- */
 let PRmax=PR,fpsT=0,fpsN=0,fpsAt=0,prAt=0;
