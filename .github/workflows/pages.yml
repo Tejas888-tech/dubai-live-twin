@@ -27,7 +27,7 @@ jobs:
             curl -fsSL --retry 4 --retry-delay 10 https://tejas888-tech.github.io/dubai-live-twin/city.json -o city.json
           }
       - name: Collect site
-        run: mkdir -p _site && cp index.html wide.js traffic.js city.json _site/
+        run: mkdir -p _site && cp index.html wide.js traffic.js city.json social.jpg _site/
       - name: Configure public TomTom browser key
         env:
           TOMTOM_BROWSER_KEY: ${{ vars.TOMTOM_BROWSER_KEY }}
