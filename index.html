@@ -251,7 +251,7 @@ async function loadData(){const r=await fetch('city.json');if(!r.ok)throw new Er
  return JSON.parse(await new Blob(ch).text())}
 
 /* colours */
-const AC={1:0x82a95d,2:0x679a49,3:0x5aa244,4:0xc0ae8c,5:0x8c9c69,6:0x5f9dba,7:0xb1afaa,8:0xbdb29b,9:0xb9b2a3,10:0xbcb6aa,11:0xbbb7af,12:0xb6b2aa};
+const AC={1:0x82a95d,2:0x679a49,3:0x5aa244,4:0xc0ae8c,5:0x8c9c69,6:0x5f9dba,7:0xb1afaa,8:0xbdb29b,9:0xb9b2a3,10:0xbcb6aa,11:0xbbb7af,12:0xb6b2aa,13:0xa9a7a2,14:0x6d6e70};
 const GROUND=0xbfb9ac;
 const WALL={1:0xd6d0c4,2:0xcfcdc8,3:0xcbcccb,4:0xd2cdc3,5:0xcdcfce,6:0xc3c1bb,7:0xc2c0bb,8:0xdedad1,9:0xd5d2cb,10:0xcbc6bc};
 const GLASS=[0xb3bbc0,0xaab3b8,0xbcc1c3,0xa4adb2,0xb7bdbf,0x9da7ac];
@@ -263,7 +263,7 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(60000,60000),groundMat);grou
 let areaMesh,waterMesh,areaCol0;
 function buildAreas(){const P3=[],CO=[],WP=[];const c=new THREE.Color();
  for(const[k,,f]of D.a){const pts=[];for(let i=0;i<f.length;i+=2)pts.push(new THREE.Vector2(f[i],f[i+1]));if(pts.length<3)continue;let tri;try{tri=THREE.ShapeUtils.triangulateShape(pts,[])}catch(e){continue}
-  const y=k===6?.07:(k>=9?.02:k===7?.03:k===8?.035:.045);c.setHex(AC[k]);
+  const y=k===6?.07:k===14?.05:k===13?.032:(k>=9?.02:k===7?.03:k===8?.035:.045);c.setHex(AC[k]);
   for(const t of tri){const A=pts[t[0]],B=pts[t[1]],Cc=pts[t[2]];const ord=((B.x-A.x)*(Cc.y-A.y)-(B.y-A.y)*(Cc.x-A.x))>0?[t[0],t[1],t[2]]:[t[0],t[2],t[1]];for(const j of ord){const p=pts[j];if(k===6)WP.push(p.x,.05,-p.y);else{P3.push(p.x,y,-p.y);CO.push(c.r,c.g,c.b)}}}}
  const n=new Float32Array(P3.length);for(let i=1;i<n.length;i+=3)n[i]=1;
  areaCol0=new Float32Array(CO);areaMesh=new THREE.Mesh(geoFrom(new Float32Array(P3),n,new Float32Array(CO)),new THREE.MeshLambertMaterial({vertexColors:true}));areaMesh.receiveShadow=true;scene.add(areaMesh);
@@ -476,7 +476,7 @@ function buildRail(){const VP=[],SK=[],PIL=[],TP=[];
 
 /* ---------- cars ---------- */
 const CARS=[];let cMesh;const CP=[];
-function buildCars(){const n=LOW?900:2600;const w=[6,4,5,4,3.5,2.2,.6];let tot=0;const cand=EDG.map((e,i)=>{const x=e.tun?0:e.L*w[e.c]*e.l*(i<nR?2.6:1);tot+=x;return x});
+function buildCars(){const nb=(D.meta&&D.meta.boxes||[0]).length,n=Math.round((LOW?900:2600)*(nb>1?1.5:1));const w=[6,4,5,4,3.5,2.2,.6];let tot=0;const cand=EDG.map((e,i)=>{const x=e.tun?0:e.L*w[e.c]*e.l*(i<nR?2.6:1);tot+=x;return x});
  for(let k=0;k<n;k++){let r=rnd()*tot,i=0;while(r>cand[i]){r-=cand[i];i++}const e=EDG[i];const dir=e.o?1:(rnd()<.5?1:-1);const nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));
   CARS.push({e:i,dir,s:rnd()*e.L,lane:(rnd()*nl)|0,v:e.v,sv:.82+rnd()*.3,on:1})}
  const prof=[[-2.2,.36],[2.18,.36],[2.26,.62],[2.18,.86],[1.25,1.0],[.62,1.47],[-.95,1.52],[-1.85,1.12],[-2.24,1.02],[-2.27,.62]];
