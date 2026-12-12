@@ -23,7 +23,7 @@ def fetch(name, box):
         p = os.path.join(local, name + ".json")
         if os.path.exists(p): print("using", p); return json.load(open(p))
     body = urllib.parse.urlencode({"data": query(box)}).encode()
-    for attempt in range(2):
+    for attempt in range(12):  # the public servers are often busy: keep trying for up to about 20 minutes
         for url in ENDPOINTS:
             try:
                 req = urllib.request.Request(url, data=body, headers={"User-Agent": "dubai-live-twin/1.0 (github)"})
@@ -35,6 +35,7 @@ def fetch(name, box):
             except Exception as e:
                 print("failed", url, e)
             time.sleep(5)
+        time.sleep(30)
     sys.exit("no Overpass server answered for " + name)
 parts_d = [fetch(n, b) for n, b in BOXES]
 seen = set(); elems = []
