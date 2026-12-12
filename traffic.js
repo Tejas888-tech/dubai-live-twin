@@ -1,5 +1,5 @@
 /* TomTom road flow projected into the twin's local east/north coordinates. */
-function createTrafficLayer({THREE, scene, origin, status}) {
+function createTrafficLayer({THREE, scene, origin, status, onFlow}) {
   const [lat0, lon0, metresNorth, metresEast] = origin;
   const loader = new THREE.TextureLoader();
   const group = new THREE.Group();
@@ -22,6 +22,7 @@ function createTrafficLayer({THREE, scene, origin, status}) {
       group.remove(mesh);
       dispose(mesh);
     }
+    if (onFlow) onFlow([]);
     status(enabled ? (key ? 'Loading TomTom traffic…' : 'Enter a TomTom browser API key.') : 'Traffic layer off');
   }
 
@@ -38,7 +39,19 @@ function createTrafficLayer({THREE, scene, origin, status}) {
     url.searchParams.set('tileSize', '512');
     const response = await fetch(url, {cache: 'no-cache', signal});
     if (!response.ok) throw new Error('Traffic tile request failed');
-    const objectUrl = URL.createObjectURL(await response.blob());
+    const blob = await response.blob();
+    /* keep a small copy of the tile's pixels so the simulated cars can read the live speed on each road */
+    let flow = null;
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const S = 256, canvas = document.createElement('canvas');
+      canvas.width = canvas.height = S;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, S, S);
+      if (bitmap.close) bitmap.close();
+      flow = {x0: west, x1: east, z0: north, z1: south, S, data: ctx.getImageData(0, 0, S, S).data};
+    } catch {}
+    const objectUrl = URL.createObjectURL(blob);
     let texture;
     try {
       texture = await loader.loadAsync(objectUrl);
@@ -53,6 +66,7 @@ function createTrafficLayer({THREE, scene, origin, status}) {
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set((west + east) / 2, 1.2, (north + south) / 2);
     mesh.renderOrder = 2;
+    mesh.userData.flow = flow;
     return mesh;
   }
 
@@ -90,6 +104,7 @@ function createTrafficLayer({THREE, scene, origin, status}) {
       dispose(mesh);
     }
     for (const mesh of meshes) group.add(mesh);
+    if (onFlow) onFlow(meshes.map(mesh => mesh.userData.flow).filter(Boolean));
     status(meshes.length === tiles.length ? 'Live road flow · TomTom'
       : meshes.length ? 'Some traffic tiles unavailable · TomTom'
       : 'Traffic unavailable · check your TomTom key or connection');
