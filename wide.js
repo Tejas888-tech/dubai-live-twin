@@ -105,7 +105,10 @@ window.wideBuild = function (LD) {
   const MD = mk.getImageData(0, 0, MS, MS).data, OCC = new Uint8Array(MS * MS);
   const mIdx = (x, n) => { const k = MS / GW, px = ((x - GX0) * k) | 0, py = ((GN1 - n) * k) | 0; return px < 0 || py < 0 || px >= MS || py >= MS ? -1 : py * MS + px };
   const tex = new THREE.CanvasTexture(gt.canvas); tex.anisotropy = LD.R.capabilities.getMaxAnisotropy();
-  const patch = new THREE.Mesh(new THREE.PlaneGeometry(GW, GW), new THREE.MeshLambertMaterial({ map: tex, emissiveMap: new THREE.CanvasTexture(gg.canvas), emissive: 0xffffff, emissiveIntensity: 0, alphaTest: .5 }));
+  /* the GPU keeps its own copy once uploaded: release the large canvases */
+  tex.onUpdate = () => { gt.canvas.width = gt.canvas.height = 1 };
+  const etex = new THREE.CanvasTexture(gg.canvas); etex.onUpdate = () => { gg.canvas.width = gg.canvas.height = 1 };
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(GW, GW), new THREE.MeshLambertMaterial({ map: tex, emissiveMap: etex, emissive: 0xffffff, emissiveIntensity: 0, alphaTest: .5 }));
   patch.rotation.x = -Math.PI / 2; patch.position.set(GX0 + GW / 2, 0, -(GN1 - GW / 2)); patch.receiveShadow = true; scene.add(patch);
   const shp = new THREE.Shape(LAND.map(p => { const q = P(p[0], p[1]); return new THREE.Vector2(q[0], q[1]) }));
   const landM = new THREE.Mesh(new THREE.ShapeGeometry(shp), LD.groundMat); landM.rotation.x = -Math.PI / 2; landM.position.y = -.4; scene.add(landM);
