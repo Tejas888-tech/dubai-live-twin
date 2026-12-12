@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Living Dubai</title>
-<meta name="description" content="A live 3D miniature of Dubai in your browser: Downtown, Business Bay and DIFC building by building, the real sun, live road traffic and the whole city around them.">
+<meta name="description" content="A live 3D miniature of Dubai in your browser: Downtown, the Marina, Deira and the airport building by building, the real sun, live road traffic and the whole city around them.">
 <meta name="theme-color" content="#14181d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2314181d'/%3E%3Cpath d='M8 52h48M14 52V40h6v12M44 52V36h6v16M24 52V34h4v-8h2v-8h1V8l1 10h1v8h2v8h4v18' fill='none' stroke='%23e6c58c' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="canonical" href="https://tejas888-tech.github.io/dubai-live-twin/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Living Dubai">
 <meta property="og:title" content="Living Dubai">
-<meta property="og:description" content="Where the desert meets the sky, alive at every hour. A live 3D miniature of Dubai in your browser: Downtown, Business Bay and DIFC building by building, the real sun, live road traffic and the whole city around them.">
+<meta property="og:description" content="Where the desert meets the sky, alive at every hour. A live 3D miniature of Dubai in your browser: Downtown, the Marina, Deira and the airport building by building, the real sun, live road traffic and the whole city around them.">
 <meta property="og:url" content="https://tejas888-tech.github.io/dubai-live-twin/">
 <meta property="og:image" content="https://tejas888-tech.github.io/dubai-live-twin/social.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Downtown Dubai and the Burj Khalifa in the Living Dubai 3D twin">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Living Dubai">
-<meta name="twitter:description" content="A live 3D miniature of Dubai in your browser: Downtown, Business Bay and DIFC building by building, the real sun, live road traffic and the whole city around them.">
+<meta name="twitter:description" content="A live 3D miniature of Dubai in your browser: Downtown, the Marina, Deira and the airport building by building, the real sun, live road traffic and the whole city around them.">
 <meta name="twitter:image" content="https://tejas888-tech.github.io/dubai-live-twin/social.jpg">
 <meta name="claude:search" content="Living Dubai: a living 3D miniature of Dubai in the browser, from the Marina and the Palm to Deira and the airport, with Downtown and Business Bay drawn building by building. Fly over the Burj Khalifa, watch simulated cars stop at real traffic lights, preview the light at any hour or in sandstorm, rain and fog, and click a building for its height and use. Like a SimCity-style city model or urban digital twin.">
 <meta name="theme-color" content="#14181d">
@@ -151,10 +151,10 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 </style>
 <section class="hud feed" id="feed"><button id="fh" aria-expanded="true">City activity <small>simulated</small><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4"/></svg></button><ol id="fl"></ol></section>
 <footer class="hud" id="cnt">–</footer>
-<div class="card" id="intro"><p>The sun is real. Downtown, Business Bay and DIFC stand building by building where the map puts them; the rest of Dubai is sketched around them. Click a car or a train to ride along.</p>
+<div class="card" id="intro"><p>The sun is real. Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport stand building by building where the map puts them; the rest of Dubai is sketched around them. Click a car or a train to ride along.</p>
  <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Street cars are simulated.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
 <div class="pop" id="p-about" hidden><h3>About</h3>
- <p>A miniature of Dubai, from Jebel Ali and the Marina to Deira and the airport. In Downtown, Business Bay and DIFC every building, road, lane, bridge, traffic light, tree, park and pool stands where the map puts it, and the Burj Khalifa rises to its 828 m. Around them the coast, the Creek, the Water Canal, the Palm, the main roads, the metro and the landmarks are placed by hand, and the ordinary buildings are raised district by district. The sun and its shadows are worked out for Dubai at the moment shown. The little cars keep right and queue at the mapped lights; the metro, the abras on the Creek and the planes into DXB keep timetables of their own.</p>
+ <p>A miniature of Dubai, from Jebel Ali and the Marina to Deira and the airport. In Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport every building, road, lane, bridge, traffic light, tree, park and pool stands where the map puts it, and the Burj Khalifa rises to its 828 m. Around them the coast, the Creek, the Water Canal, the Palm, the main roads, the metro and the landmarks are placed by hand, and the ordinary buildings are raised district by district. The sun and its shadows are worked out for Dubai at the moment shown. The little cars keep right and queue at the mapped lights; the metro, the abras on the Creek and the planes into DXB keep timetables of their own.</p>
  <h3>How it knows</h3>
  <dl class="how"><dt style="--c:#7fc28f">Mapped</dt><dd>footprints, roads, lanes, lights and trees in the centre</dd><dt style="--c:#7fb3d5">Estimated</dt><dd>heights where no height or floor count is recorded</dd><dt style="--c:#e6c58c">Computed</dt><dd>the sun, the light and the shadows</dd><dt style="--c:#9aa0a6">Sketched</dt><dd>the city beyond the centre, placed by hand or by district rules</dd><dt style="--c:#c39bd3">Simulated</dt><dd>cars that queue at mapped lights, metro, abras, planes, lit windows</dd></dl>
  <p class="fine">Click any building to see where its height comes from. About one building in seven in the centre has a recorded height or floor count; the others are judged by footprint and kind. The Burj Khalifa is modelled by hand, stepping back around its spire. The TomTom traffic layer shows road speeds relative to free flow. Weather chips are previews and the activity feed is simulated. Map data in the centre © OpenStreetMap contributors (ODbL).</p></div>
@@ -476,7 +476,7 @@ function buildRail(){const VP=[],SK=[],PIL=[],TP=[];
 
 /* ---------- cars ---------- */
 const CARS=[];let cMesh;const CP=[];
-function buildCars(){const nb=(D.meta&&D.meta.boxes||[0]).length,n=Math.round((LOW?900:2600)*(nb>1?1.5:1));const w=[6,4,5,4,3.5,2.2,.6];let tot=0;const cand=EDG.map((e,i)=>{const x=e.tun?0:e.L*w[e.c]*e.l*(i<nR?2.6:1);tot+=x;return x});
+function buildCars(){const nb=(D.meta&&D.meta.boxes||[0]).length,n=Math.round((LOW?900:2600)*Math.min(2.2,1+.45*(nb-1)));const w=[6,4,5,4,3.5,2.2,.6];let tot=0;const cand=EDG.map((e,i)=>{const x=e.tun?0:e.L*w[e.c]*e.l*(i<nR?2.6:1);tot+=x;return x});
  for(let k=0;k<n;k++){let r=rnd()*tot,i=0;while(r>cand[i]){r-=cand[i];i++}const e=EDG[i];const dir=e.o?1:(rnd()<.5?1:-1);const nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));
   CARS.push({e:i,dir,s:rnd()*e.L,lane:(rnd()*nl)|0,v:e.v,sv:.82+rnd()*.3,on:1})}
  const prof=[[-2.2,.36],[2.18,.36],[2.26,.62],[2.18,.86],[1.25,1.0],[.62,1.47],[-.95,1.52],[-1.85,1.12],[-2.24,1.02],[-2.27,.62]];
