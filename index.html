@@ -556,7 +556,7 @@ function initTraffic() {
   $('#traffic-status').textContent = message;
   trafficStatus = $('#traffic-flow').checked ? message : '';
  };
- liveTraffic = createTrafficLayer({THREE, scene, origin: D.o, status});
+ liveTraffic = createTrafficLayer({THREE, scene, origin: D.o, status, onFlow: applyFlow});
  const form = $('#traffic-key');
  const field = form.elements.namedItem('key');
  const toggle = $('#traffic-flow');
@@ -583,6 +583,23 @@ function initTraffic() {
   if (!C.fly && !C.ptr.size) liveTraffic.update(C.target, C.pose.dist);
  }, 2500);
 }
+/* live speeds: read the TomTom flow tiles under each road and slow the simulated cars to match.
+   TomTom colours: green = free flow, yellow/orange = slow, red = heavy, dark red = near standstill */
+let liveN=0,liveAt=0;
+const HUEF=[[0,.1],[12,.12],[18,.22],[27,.36],[38,.5],[60,.72],[80,.88],[360,.88]];/* checked against TomTom flowSegmentData: green ≈ 75–100 % of free flow, orange ≈ 40–55 %, red ≈ 30 % */
+function hueF(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(mx<60||d<45)return -1;let hh;if(mx===r)hh=60*(((g-b)/d)%6);else if(mx===g)hh=60*((b-r)/d+2);else hh=60*((r-g)/d+4);if(hh<0)hh+=360;if(hh>200)return -1;
+ for(let i=1;i<HUEF.length;i++)if(hh<=HUEF[i][0]){const[a0,f0]=HUEF[i-1],[a1,f1]=HUEF[i];return f0+(f1-f0)*(hh-a0)/(a1-a0)}return 1}
+function flowAt(T,x,z,R){/* nearest coloured pixel to (x,z) within R metres */for(const t of T){if(x<t.x0||x>t.x1||z<t.z0||z>t.z1)continue;const S=t.S,px=(x-t.x0)/(t.x1-t.x0)*S,py=(z-t.z0)/(t.z1-t.z0)*S,rp=Math.max(1,Math.ceil(R/((t.x1-t.x0)/S)));
+  let best=-1,bd=1e9;const d=t.data;for(let yy=Math.max(0,(py|0)-rp);yy<=Math.min(S-1,(py|0)+rp);yy++)for(let xx=Math.max(0,(px|0)-rp);xx<=Math.min(S-1,(px|0)+rp);xx++){const o=(yy*S+xx)*4;if(d[o+3]<110)continue;const dd=(xx-px)**2+(yy-py)**2;if(dd>=bd)continue;const f=hueF(d[o],d[o+1],d[o+2]);if(f<0)continue;bd=dd;best=f}return best}return -1}
+function med(a){if(!a.length)return 0;a.sort((p,q)=>p-q);return a[a.length>>1]}
+function applyFlow(T){for(const e of EDG){e.lf=e.lb=0}liveN=0;if(!T.length)return;
+ let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;for(const t of T){X0=Math.min(X0,t.x0);X1=Math.max(X1,t.x1);Z0=Math.min(Z0,t.z0);Z1=Math.max(Z1,t.z1)}const o=[];
+ for(const e of EDG){if(e.tun||e.c>5)continue;const f=e.f;let inb=false;for(let j=0;j<f.length;j+=3)if(f[j]>X0&&f[j]<X1&&-f[j+1]>Z0&&-f[j+1]<Z1){inb=true;break}if(!inb)continue;
+  const n=Math.max(1,Math.min(10,Math.round(e.L/30))),A=[],B=[],R=Math.max(6,e.w*.4+4);
+  for(let k=0;k<n;k++){at(e,(k+.5)/n*e.L,o);const rx=o[4],ry=-o[3];/* right of travel a→b */
+   if(e.o){const v=flowAt(T,o[0],-o[1],R+e.w*.3);if(v>=0)A.push(v)}else{const off=e.w*.25+2;const v1=flowAt(T,o[0]+rx*off,-(o[1]+ry*off),R),v2=flowAt(T,o[0]-rx*off,-(o[1]-ry*off),R);if(v1>=0)A.push(v1);if(v2>=0)B.push(v2)}}
+  if(A.length){e.lf=Math.max(.08,med(A));liveN++}if(B.length){e.lb=Math.max(.08,med(B));liveN++}else if(e.o)e.lb=e.lf}
+ liveAt=Date.now()}
 function buildLayerPanel(){const nS=NODE.filter(n=>n.sig).length,cnt=k=>D.p.filter(p=>p[0]===k).length;
  const T=(k,ic,t,n,sub)=>`<label class="tg"><input type="checkbox" data-k="${k}" ${L[k]?'checked':''}><svg viewBox="0 0 24 24">${ic}</svg><span>${t}${sub?`<i>${sub}</i>`:''}</span><small>${n??''}</small></label>`;
  $('#lay').innerHTML=`<div class="sec" style="margin-top:0">Road traffic</div>
@@ -667,7 +684,7 @@ function stepCars(dt,t){const h=dH(t),act=Math.round(CARS.length*rush(h)),a=cMes
  lastQ=new Map();
  for(const[key,g]of groups){g.sort((x,y)=>y.s-x.s);const ek=key>>3,e=EDG[ek>>1],dir=ek&1?-1:1,end=dir>0?e.b:e.a,n=NODE[end],nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));
   let limit=Infinity,red=false;if(n.sig){const p=at(e,dir>0?e.L-1:1,o5);red=!sigGreen(n,o5[3]*dir,o5[4]*dir,t);if(red)limit=e.L-8}
-  let q=0;const lim0=limit;for(const k of g){const tgt=k.v*k.sv*(1-.6*e.slow);const want=k.s+tgt*dt;const lm=(limit===lim0&&k.s>e.L-9)?Infinity:limit;const s=Math.min(want,lm);k.stop=s<want-.01;k.cv=k.stop?0:tgt;if(k.stop&&red&&k.s>e.L-8-6.8*(q+1)-2)q++;else if(k.stop&&nl>1&&!(red&&k.s>e.L-60)&&rnd()<dt*.8)k.lane=(k.lane+1+Math.floor(rnd()*(nl-1)))%nl;k.s=Math.max(k.s,Math.min(s,k.s+tgt*dt));limit=k.s-6.8}
+  let q=0;const lim0=limit;for(const k of g){const tgt=k.v*k.sv*(1-.6*e.slow)*((dir>0?e.lf:e.lb)||1);const want=k.s+tgt*dt;const lm=(limit===lim0&&k.s>e.L-9)?Infinity:limit;const s=Math.min(want,lm);k.stop=s<want-.01;k.cv=k.stop?0:tgt;if(k.stop&&red&&k.s>e.L-8-6.8*(q+1)-2)q++;else if(k.stop&&nl>1&&!(red&&k.s>e.L-60)&&rnd()<dt*.8)k.lane=(k.lane+1+Math.floor(rnd()*(nl-1)))%nl;k.s=Math.max(k.s,Math.min(s,k.s+tgt*dt));limit=k.s-6.8}
   if(q>2&&q>(lastQ.get(ek)||0))lastQ.set(ek,q)}
  for(let i=0;i<CARS.length;i++){const k=CARS[i];if(!k.on){wM(a,i,0,-500,0,1,0,0,0,0);continue}let e=EDG[k.e];
   if(k.s>=e.L){const end=k.dir>0?e.b:e.a;const outs=NODE[end].out.filter(o=>!(o[0]===k.e&&o[1]===-k.dir)&&!EDG[o[0]].tun||NODE[end].out.length===1);
@@ -688,9 +705,11 @@ function buildFountain(){const g=new THREE.CylinderGeometry(.8,1.8,1,6);g.transl
 function stepFountain(t){const h=dH(t),mm=(h%1)*60,show=((h>=18&&h<23)||(h>=13&&h<14))&&mm%30<5;if(show&&!fShow){const[x,y]=P(25.1955,55.2762);post('Dubai Fountain show starting (schedule approximate)',V3(x,y,10),1)}fShow=show;
  const a=fMesh.instanceMatrix.array,A=P(25.19545,55.2747),B=P(25.1957,55.2776),s=t/1000;for(let i=0;i<FJ;i++){const u=i/(FJ-1),x=A[0]+(B[0]-A[0])*u,y=A[1]+(B[1]-A[1])*u+Math.sin(u*Math.PI*3)*14;const hh=show?10+95*Math.abs(Math.sin(s*1.4+i*.31))*(.4+.6*Math.abs(Math.sin(s*.37))):0;wM(a,i,x,0,-y,1,0,show?1:0,hh,show?1:0)}fMesh.instanceMatrix.needsUpdate=true}
 function stepSignals(t){const S=sigHead.userData.nodes,c=new THREE.Color();S.forEach((n,i)=>{const ph=((t/1000+n.ph)%32)/32;sigHead.setColorAt(i,c.setHex(ph>.9?0xf0b030:(Math.floor((t/1000+n.ph)/32)%2?0xd8402e:0x3fbf5f)))});sigHead.instanceColor.needsUpdate=true}
-function events(t){const post2=(a,b,c)=>post(a,b,c,t);let best=null;for(const[k,q]of lastQ)if(!best||q>best[1])best=[k,q];
+function events(t){const post2=(a,b,c)=>post(a,b,c,t);if(liveN&&Date.now()-liveAt<300000&&Math.abs(t-Date.now())<60000){const J=[];for(const e of EDG){if(e.nm<0||e.c>3||e.L<120)continue;const f=Math.min(e.lf||1,e.lb||1);if(f<.45)J.push([f*(1+e.c*.15),e,f])}J.sort((p,q)=>p[0]-q[0]);
+  const seen=new Set(FEED.slice(0,6).map(x=>x.txt));for(const[,e,f]of J.slice(0,8)){const msg=`${f<.25?'Heavy':'Slow'} traffic on ${D.names[e.nm]} · live`;if(seen.has(msg))continue;const p=at(e,e.L/2,[]);post2(msg,V3(p[0],p[1],p[2]),f<.25);return}}
+ let best=null;for(const[k,q]of lastQ)if(!best||q>best[1])best=[k,q];
  const r=rnd();if(best&&best[1]>4&&r<.5){const e=EDG[best[0]>>1];const p=at(e,e.L/2,[]);const sg=NODE[(best[0]&1)?e.a:e.b].sig;post2(`${sg?'Queue of':'Slow traffic:'} ${best[1]} cars ${sg?'at the lights':'queued'} on ${e.nm>=0?D.names[e.nm]:'a side street'}`,V3(p[0],p[1],p[2]),best[1]>8)}
- else if(r<.75){const e=EDG[(rnd()*EDG.length)|0];if(e.c<=3&&e.nm>=0){e.slow=1;setTimeout(()=>e.slow=0,90000);const p=at(e,e.L/2,[]);post2(`Slow traffic on ${D.names[e.nm]}`,V3(p[0],p[1],p[2]),0)}}
+ else if(r<.75&&!liveN){const e=EDG[(rnd()*EDG.length)|0];if(e.c<=3&&e.nm>=0){e.slow=1;setTimeout(()=>e.slow=0,90000);const p=at(e,e.L/2,[]);post2(`Slow traffic on ${D.names[e.nm]}`,V3(p[0],p[1],p[2]),0)}}
 }
 
 /* ---------- light & season ---------- */
@@ -731,7 +750,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
  C.update(dt);camDist=cam.position.distanceTo(C.target);adapt(ts);
  if(L.traffic)stepCars(dt,simNow);stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
  if(ts-lastS>500){lastS=ts;if(L.signals)stepSignals(simNow);if(follow)$('#rtx').textContent=follow.info()}
- if(ts-lastL>300){lastL=ts;light();if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;$('#cnt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · street cars simulated` + (trafficStatus ? ` · ${trafficStatus}` : '')}
+ if(ts-lastL>300){lastL=ts;light();if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;$('#cnt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
  for(const f of LD.onFrame)f(dt,simNow,camDist,U.night.value);const W=SEA[season];scene.fog.near=W.near?camDist*W.near:camDist*.9+300;scene.fog.far=W.far?camDist*W.far+300:camDist*4.2+3200;
  if(particles.visible){const a=pPos,fall=season==='rain'?260:40,len=season==='rain'?7:2;for(let i=0;i<PN;i++){let y=PB[i*3+1]-fall*dt;if(y<0)y+=500;PB[i*3+1]=y;if(season==='sand')PB[i*3]+=dt*60;if(PB[i*3]>800)PB[i*3]-=1600;
   const x=C.target.x+PB[i*3],z=C.target.z+PB[i*3+2];a[i*6]=x;a[i*6+1]=y;a[i*6+2]=z;a[i*6+3]=x+(season==='sand'?len*3:0);a[i*6+4]=y+len;a[i*6+5]=z}pGeo.attributes.position.needsUpdate=true}
