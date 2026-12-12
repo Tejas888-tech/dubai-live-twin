@@ -1,26 +1,47 @@
-"""Builds city.json for Dubai Live Twin from OpenStreetMap (Overpass API).
+"""Builds city.json for Living Dubai from OpenStreetMap (Overpass API).
 Run: python build_city.py   (writes city.json next to index.html)"""
 import gzip, json, math, random, re, collections, sys, os, time, urllib.request, urllib.parse
-BBOX = (25.168, 55.248, 25.218, 55.308)
-S, W, N, E = BBOX
-Q = f"""[out:json][timeout:170];(way["building"]({S},{W},{N},{E});relation["building"]({S},{W},{N},{E});way["building:part"]({S},{W},{N},{E});way["highway"]({S},{W},{N},{E});way["railway"]({S},{W},{N},{E});way["natural"~"water|coastline|tree_row|wood|scrub"]({S},{W},{N},{E});relation["natural"="water"]({S},{W},{N},{E});way["waterway"]({S},{W},{N},{E});way["leisure"~"park|garden|pitch|golf_course|playground|stadium"]({S},{W},{N},{E});way["landuse"]({S},{W},{N},{E});way["amenity"="parking"]({S},{W},{N},{E});node["natural"="tree"]({S},{W},{N},{E});node["highway"="traffic_signals"]({S},{W},{N},{E});node["tourism"]({S},{W},{N},{E});node["amenity"~"place_of_worship|hospital|school|university|fuel|cafe|restaurant"]({S},{W},{N},{E});node["public_transport"="station"]({S},{W},{N},{E}););out geom;"""
-ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
-def fetch():
-    body = urllib.parse.urlencode({"data": Q}).encode()
-    for url in ENDPOINTS:
-        for attempt in range(2):
+# Real (mapped) areas. The first is the original centre; each further box is drawn from map data too.
+BOXES = [("centre", (25.168, 55.248, 25.218, 55.308)),
+         ("garhoud-airport", (25.228, 55.325, 25.262, 55.385))]
+def query(box):
+    S, W, N, E = box; b = f"({S},{W},{N},{E})"
+    return ("[out:json][timeout:170];(" + "".join(f + b + ";" for f in [
+        'way["building"]', 'relation["building"]', 'way["building:part"]', 'way["highway"]', 'way["railway"]',
+        'way["natural"~"water|coastline|tree_row|wood|scrub"]', 'relation["natural"="water"]', 'way["waterway"]',
+        'way["leisure"~"park|garden|pitch|golf_course|playground|stadium"]', 'way["landuse"]', 'way["amenity"="parking"]',
+        'node["natural"="tree"]', 'node["highway"="traffic_signals"]', 'node["tourism"]',
+        'node["amenity"~"place_of_worship|hospital|school|university|fuel|cafe|restaurant"]', 'node["public_transport"="station"]',
+        'way["aeroway"~"runway|taxiway|apron|terminal"]']) + ");out geom;")
+ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
+HERE = os.path.dirname(os.path.abspath(__file__))
+def fetch(name, box):
+    local = os.environ.get("OSM_DIR")
+    if local:  # offline build from saved Overpass answers: <OSM_DIR>/<name>.json
+        p = os.path.join(local, name + ".json")
+        if os.path.exists(p): print("using", p); return json.load(open(p))
+    body = urllib.parse.urlencode({"data": query(box)}).encode()
+    for attempt in range(2):
+        for url in ENDPOINTS:
             try:
                 req = urllib.request.Request(url, data=body, headers={"User-Agent": "dubai-live-twin/1.0 (github)"})
                 raw = urllib.request.urlopen(req, timeout=200).read()
                 d = json.loads(raw)
                 if d.get("elements"):
-                    print("fetched", len(raw), "bytes from", url); return d
+                    print(name, "fetched", len(raw), "bytes from", url); return d
                 print("empty answer from", url, str(raw[:200]))
             except Exception as e:
                 print("failed", url, e)
             time.sleep(5)
-    sys.exit("no Overpass server answered")
-d = fetch()
+    sys.exit("no Overpass server answered for " + name)
+parts_d = [fetch(n, b) for n, b in BOXES]
+seen = set(); elems = []
+for pd in parts_d:
+    for e in pd["elements"]:
+        k = (e["type"], e["id"])
+        if k in seen: continue
+        seen.add(k); elems.append(e)
+d = {"elements": elems, "osm3s": {"timestamp_osm_base": min(pd["osm3s"]["timestamp_osm_base"] for pd in parts_d)}}
 random.seed(7)
 E = d['elements']
 LAT0, LON0 = 25.193, 55.278
@@ -247,6 +268,7 @@ for e in E:
     elif t.get('amenity') == 'parking' and t.get('parking') not in ('multi-storey', 'underground'): k = 7
     elif t.get('landuse') in AK: k = AK[t['landuse']]
     elif t.get('natural') in ('scrub', 'wood'): k = 5
+    elif t.get('aeroway') == 'apron': k = 13
     if k is None: continue
     if e['type'] == 'way' and e.get('geometry'):
         g = e['geometry']
@@ -259,6 +281,18 @@ for e in E:
         if len(r) < 3: continue
         if area(r) < 0: r = r[::-1]
         A.append([k, round(abs(area(r))), [c for p in r for c in p]])
+# runways and taxiways: buffer the centre line into a paved strip
+for e in E:
+    t = e.get('tags', {})
+    if e['type'] != 'way' or t.get('aeroway') not in ('runway', 'taxiway') or not e.get('geometry'): continue
+    g = [xy(p) for p in e['geometry']]; hw = (num(t.get('width')) or (60 if t['aeroway'] == 'runway' else 23)) / 2
+    for i in range(1, len(g)):
+        (x1, y1), (x2, y2) = g[i - 1], g[i]; L = math.hypot(x2 - x1, y2 - y1)
+        if L < 1: continue
+        nx, ny = -(y2 - y1) / L * hw, (x2 - x1) / L * hw
+        r = [(x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x2 - nx, y2 - ny), (x2 + nx, y2 + ny)]
+        if area(r) < 0: r = r[::-1]
+        A.append([14 if t['aeroway'] == 'runway' else 13, round(abs(area(r))), [round(c, 1) for p in r for c in p]])
 A.sort(key=lambda a: (a[0] in (10, 11, 12) and -1 or 0, -a[1]))
 print('areas', len(A), collections.Counter(a[0] for a in A))
 
@@ -308,7 +342,7 @@ for e in E:
 print('rail', len(RL))
 
 out = {'o': [LAT0, LON0, MN, ME], 'names': names, 'b': B, 'r': R, 'n': NL, 'f': F, 'a': A, 't': T, 'p': P, 'rl': RL,
-       'meta': {'osm_base': d['osm3s']['timestamp_osm_base'], 'bbox': [25.168, 55.248, 25.218, 55.308]}}
+       'meta': {'osm_base': d['osm3s']['timestamp_osm_base'], 'bbox': list(BOXES[0][1]), 'boxes': [[n] + list(b) for n, b in BOXES]}}
 s = json.dumps(out, separators=(',', ':'))
-open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'city.json'), 'w').write(s)
+open(os.path.join(os.environ.get('OUT_DIR', HERE), 'city.json'), 'w').write(s)
 print('json bytes', len(s))
