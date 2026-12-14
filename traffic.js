@@ -1,5 +1,5 @@
 /* TomTom road flow projected into the twin's local east/north coordinates. */
-function createTrafficLayer({THREE, scene, origin, status, onFlow}) {
+function createTrafficLayer({THREE, scene, origin, status, onFlow, tilesFrom = 0}) {
   const [lat0, lon0, metresNorth, metresEast] = origin;
   const loader = new THREE.TextureLoader();
   const group = new THREE.Group();
@@ -71,6 +71,8 @@ function createTrafficLayer({THREE, scene, origin, status, onFlow}) {
   }
 
   async function update(target, distance) {
+    /* close up, the app paints the live colours on its own roads; TomTom's flat picture is only shown from far away */
+    group.visible = distance >= tilesFrom;
     if (!enabled || !key || document.hidden) return;
     const longitude = lon0 + target.x / metresEast;
     const latitude = lat0 - target.z / metresNorth;
