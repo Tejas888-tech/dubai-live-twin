@@ -130,6 +130,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 #fl{list-style:none;margin:0;padding:0;overflow:auto;scrollbar-width:thin}
 #fl button{display:grid;grid-template-columns:48px 1fr;gap:6px;text-align:left;width:100%;padding:3px 0;font-size:13px;color:#e9e6e0;border-radius:6px}#fl button:hover{background:rgba(255,255,255,.05)}
 #fl .ag{color:var(--mut);font-size:12px}#fl .hot{color:var(--acc)}.feed.shut #fl{display:none}
+#key{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding-left:9px;border-left:1px solid rgba(255,255,255,.18);color:#bdb8ae}#key i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-left:4px}#key .k1{background:#cdbb98}#key .k2{background:#eceae6;opacity:.75}#key .k3{background:linear-gradient(90deg,#20a030 50%,#e08030 50%)}
 #cnt{left:16px;bottom:12px;font-size:12px;color:#d9d6d0;display:flex;gap:7px;align-items:center;padding:6px 12px;border-radius:20px;background:var(--pan);backdrop-filter:blur(12px)}
 #cnt::before{content:"";width:6px;height:6px;border-radius:50%;background:#7fd19a;box-shadow:0 0 6px #7fd19a}
 #cnt a{color:#fff}
@@ -147,17 +148,17 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 #ride{left:50%;top:16px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;padding:5px 5px 5px 14px;border-radius:30px;background:var(--pan);font-size:13px;max-width:calc(100vw - 360px)}
 #ride[hidden]{display:none}#ride span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ride button{background:var(--acc);color:#1d1810;border-radius:20px;padding:6px 13px;font-weight:600;flex:none}
 @media(max-width:640px){.tl{left:14px;top:62px}.tl h1{font-size:25px}#bar{left:8px;right:8px;top:8px;justify-content:space-between}.pop{top:54px;right:8px;width:calc(100vw - 16px);max-height:60vh}
- .feed{left:8px;bottom:48px;width:calc(100vw - 16px);max-height:30vh}#cnt{left:8px;font-size:11px}#toast{bottom:100px}#ride{top:auto;bottom:110px;max-width:calc(100vw - 24px)}#bc{bottom:auto;top:54px;right:8px}}
+ .feed{left:8px;bottom:48px;width:calc(100vw - 16px);max-height:30vh}#cnt{left:8px;font-size:11px;display:block;max-width:calc(100vw - 16px)}#cnt::before{display:inline-block;margin-right:6px;vertical-align:middle}#key{display:flex;margin:4px 0 0;padding:0;border:0}#toast{bottom:100px}#ride{top:auto;bottom:110px;max-width:calc(100vw - 24px)}#bc{bottom:auto;top:54px;right:8px}}
 </style>
-<section class="hud feed" id="feed"><button id="fh" aria-expanded="true">City activity <small>simulated</small><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4"/></svg></button><ol id="fl"></ol></section>
-<footer class="hud" id="cnt">–</footer>
+<section class="hud feed" id="feed"><button id="fh" aria-expanded="true">City activity <small id="fhs">simulated</small><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4"/></svg></button><ol id="fl"></ol></section>
+<footer class="hud" id="cnt"><span id="cntt">–</span><span id="key" title="Real map: built from map data. Sketched: approximate. Live: TomTom road speeds now."><i class="k1"></i>Real map<i class="k2"></i>Sketched<i class="k3"></i>Live traffic</span></footer>
 <div class="card" id="intro"><p>The sun is real. Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport stand building by building where the map puts them; the rest of Dubai is sketched around them. Click a car or a train to ride along.</p>
- <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Street cars are simulated.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
+ <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Street cars are simulated; their speeds follow live TomTom traffic.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
 <div class="pop" id="p-about" hidden><h3>About</h3>
  <p>A miniature of Dubai, from Jebel Ali and the Marina to Deira and the airport. In Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport every building, road, lane, bridge, traffic light, tree, park and pool stands where the map puts it, and the Burj Khalifa rises to its 828 m. Around them the coast, the Creek, the Water Canal, the Palm, the main roads, the metro and the landmarks are placed by hand, and the ordinary buildings are raised district by district. The sun and its shadows are worked out for Dubai at the moment shown. The little cars keep right and queue at the mapped lights; the metro, the abras on the Creek and the planes into DXB keep timetables of their own.</p>
  <h3>How it knows</h3>
  <dl class="how"><dt style="--c:#7fc28f">Mapped</dt><dd>footprints, roads, lanes, lights and trees in the centre</dd><dt style="--c:#7fb3d5">Estimated</dt><dd>heights where no height or floor count is recorded</dd><dt style="--c:#e6c58c">Computed</dt><dd>the sun, the light and the shadows</dd><dt style="--c:#9aa0a6">Sketched</dt><dd>the city beyond the centre, placed by hand or by district rules</dd><dt style="--c:#c39bd3">Simulated</dt><dd>cars that queue at mapped lights, metro, abras, planes, lit windows</dd></dl>
- <p class="fine">Click any building to see where its height comes from. About one building in seven in the centre has a recorded height or floor count; the others are judged by footprint and kind. The Burj Khalifa is modelled by hand, stepping back around its spire. The TomTom traffic layer shows road speeds relative to free flow. Weather chips are previews and the activity feed is simulated. Map data in the centre © OpenStreetMap contributors (ODbL).</p></div>
+ <p class="fine">Click any building to see where its height comes from. About one building in seven in the centre has a recorded height or floor count; the others are judged by footprint and kind. The Burj Khalifa is modelled by hand, stepping back around its spire. The TomTom traffic layer shows road speeds relative to free flow. Weather chips are previews. Street cars are simulated but slow down where TomTom shows live congestion; feed items marked “live” come from that data. Map data © OpenStreetMap contributors (ODbL).</p></div>
 <div class="hud" id="toast" hidden><span id="ttx"></span><button id="tback">Back to now</button></div>
 <aside class="hud" id="bc" hidden><button class="x" id="bcx" aria-label="Close">×</button><div class="a" id="bca"></div><h3 id="bct"></h3><dl id="bcd"></dl><div class="rec" id="bcr"></div></aside>
 <div class="hud" id="ride" hidden><span id="rtx"></span><button id="rstop">Stop</button></div>
@@ -268,7 +269,7 @@ function buildAreas(){const P3=[],CO=[],WP=[];const c=new THREE.Color();
  const n=new Float32Array(P3.length);for(let i=1;i<n.length;i+=3)n[i]=1;
  areaCol0=new Float32Array(CO);areaMesh=new THREE.Mesh(geoFrom(new Float32Array(P3),n,new Float32Array(CO)),new THREE.MeshLambertMaterial({vertexColors:true}));areaMesh.receiveShadow=true;scene.add(areaMesh);
  const wn=new Float32Array(WP.length);for(let i=1;i<wn.length;i+=3)wn[i]=1;
- waterMesh=new THREE.Mesh(lean(geoFrom(new Float32Array(WP),wn)),new THREE.MeshPhongMaterial({color:0x58a6c2,specular:0x88aabb,shininess:80}));waterMesh.receiveShadow=true;scene.add(waterMesh)}
+ waterMesh=new THREE.Mesh(lean(geoFrom(new Float32Array(WP),wn)),new THREE.MeshPhongMaterial({color:0x58a6c2,specular:0x3c4c56,shininess:55}));waterMesh.receiveShadow=true;scene.add(waterMesh)}
 
 /* ---------- build: roads ---------- */
 const EDG=[],NODE=[];let roadMesh,footMesh,signalMesh,sigHead;
@@ -357,7 +358,7 @@ function at(e,s,o){const c=e.cum,f=e.f;let i=1;while(i<c.length-1&&c[i]<s)i++;co
  o[0]=f[j]+(f[j+3]-f[j])*t;o[1]=f[j+1]+(f[j+4]-f[j+1])*t;o[2]=f[j+2]+(f[j+5]-f[j+2])*t;o[3]=(f[j+3]-f[j])/l;o[4]=(f[j+4]-f[j+1])/l;return o}
 
 /* ---------- build: buildings ---------- */
-let bMesh,BL=[],bTri=[],bVert=[],bCol;
+let bMesh,BL=[],bTri=[],bVert=[],bCol;const SKC=new THREE.Color(0xf3f1ec);
 function buildBuildings(){const isGlass=b=>b[1]>45&&b[3]!==1&&b[3]!==10&&b[3]!==8,hasHip=b=>{if(b[7].length!==8||b[3]!==1&&b[3]!==2||b[1]>13||b[0]===446646206)return false;const f=b[7],a=Math.abs((f[0]*f[3]-f[2]*f[1])+(f[2]*f[5]-f[4]*f[3])+(f[4]*f[7]-f[6]*f[5])+(f[6]*f[1]-f[0]*f[7]))/2;return a>40&&a<900&&hash(Math.abs(b[0])*3.3+.2)<.72},hasPar=b=>b[0]>0&&b[0]!==446646206&&!isGlass(b)&&b[3]!==10&&b[3]!==7&&b[1]>3.5&&!hasHip(b);
  let nv=0;for(const b of D.b){const n=b[7].length/2;nv+=n*6*(hasPar(b)?3:1)+(n-2)*3+(hasHip(b)?18:0)}
  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),uv=new Float32Array(nv*2),aw=new Float32Array(nv),af=new Float32Array(nv*3),av=new Float32Array(nv*2);let v=0;const c=new THREE.Color(),cr=new THREE.Color();
@@ -365,7 +366,7 @@ function buildBuildings(){const isGlass=b=>b[1]>45&&b[3]!==1&&b[3]!==10&&b[3]!==
  const put=(x,y,z,nx,ny,nz,u,w,win,fu,fl)=>{pos[v*3]=x;pos[v*3+1]=y;pos[v*3+2]=z;nor[v*3]=nx;nor[v*3+1]=ny;nor[v*3+2]=nz;col[v*3]=c.r;col[v*3+1]=c.g;col[v*3+2]=c.b;uv[v*2]=u;uv[v*2+1]=w;aw[v]=win;af[v*3]=fu||0;af[v*3+1]=fl||0;af[v*3+2]=H;av[v*2]=VV;av[v*2+1]=FG;v++};
  const RT=[],TK=[],MS=[];
  for(const b of D.b){const[id,h,mh,k,src,nm,lv,f]=b,n=f.length/2;if(id===446646206){bTri.push(v/3);bVert.push([v,v]);BL.push({id,h,mh,k,src,nm,lv,f,glass:true,base:GLASS[0]});continue}const glass=isGlass(b);const win=glass?2:(h>4.5&&k!==7?1:0);
-  const base=glass?GLASS[Math.abs(id)%GLASS.length]:(WALL[k]||WALL[2]);c.setHex(base);c.offsetHSL(0,0,(hash(id)-.5)*.05);
+  const base=glass?GLASS[Math.abs(id)%GLASS.length]:(WALL[k]||WALL[2]);c.setHex(base);c.offsetHSL(0,0,(hash(id)-.5)*.05);if(src===3)c.lerp(SKC,.42);
   H=h;VV=hash(id*1.37+.5);FG=(!glass&&(k===2||k===1)&&VV>.35?1:0)+((k===3||k===4||k===5||glass)&&h>10&&mh<1?2:0);
   const v0=v;bTri.push(v0/3);let per=0;const par=hasPar(b),ph=h<30?.9:1.3;
   for(let i=0;i<n;i++){const x0=f[i*2],y0=f[i*2+1],j=(i+1)%n,x1=f[j*2],y1=f[j*2+1],dx=x1-x0,dy=y1-y0,l=Math.hypot(dx,dy)||1,nx=dy/l,ny=-dx/l;
@@ -513,7 +514,7 @@ const dH=ms=>((ms/36e5+4)%24+24)%24,dayStart=ms=>Math.floor((ms+144e5)/864e5)*86
 let ST={d:-1};function sunTimes(ms){const d=dayStart(ms);if(d===ST.d)return ST;let rise=0,set=0,pv=null;for(let m=0;m<=1440;m+=3){const a=sunPos(d+m*6e4,25.19,55.28).alt/D2R+.833;if(pv!==null){if(pv<0&&a>=0)rise=d+m*6e4;if(pv>=0&&a<0)set=d+m*6e4}pv=a}return ST={d,rise,set}}
 
 /* ---------- state ---------- */
-if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to move, pinch to zoom, twist with two fingers to turn. Tap a car or train to ride along. Street cars are simulated.'}
+if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to move, pinch to zoom, twist with two fingers to turn. Tap a car or train to ride along. Street cars are simulated; their speeds follow live TomTom traffic.'}
 let OPEN=null,HV=false,simNow=Date.now(),playOff=0,lightAt=null,season='actual',follow=null,fly=null,camDist=1800,selB=-1,colorBy='plain',future=false,started=false;
 const L={traffic:true,metro:true,signals:true,trees:true,pins:true,streets:true,labels:true,shadows:!LOW,foot:true};
 /* weather particles */
@@ -643,7 +644,7 @@ function selectB(i){if(selB>=0){const o=selB;selB=-1;restoreB(o);if(colorBy!=='p
  $('#bca').textContent=nb;$('#bct').textContent=b.nm>=0?D.names[b.nm]:'Building';
  const hs=['estimated from footprint','recorded','from floor count','sketched'][b.src];
  $('#bcd').innerHTML=[['Height',`${Math.round(b.h)} m <small style="color:#8e939a">· ${hs}</small>`],b.mh?['Starts at',Math.round(b.mh)+' m']:null,['Floors',b.lv],['Use',KINDN[b.k]],['Footprint',Math.round(a).toLocaleString()+' m²'],['Floor area','about '+Math.round(a*b.lv).toLocaleString()+' m²'],['Facade',b.glass?'Glass curtain wall':'Plaster and stone']].filter(Boolean).map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
- $('#bcr').innerHTML=b.id<0?'Sketched by district rules; not a mapped building.':`Mapped building <a href="https://www.openstreetmap.org/way/${b.id}" target="_blank" rel="noopener">${b.id}</a>${b.src===0?'. No height or floor count is recorded for it yet.':'.'}`;$('#bc').hidden=false;$('#intro').hidden=true}
+ $('#bcr').innerHTML=b.id<0?'Sketched by district rules; not a mapped building.':`Mapped building · ID ${b.id}${b.src===0?'. No height or floor count is recorded for it yet.':'.'}`;$('#bc').hidden=false;$('#intro').hidden=true}
 $('#bcx').onclick=()=>selectB(-1);
 /* intro/about/feed */
 $('#go').onclick=()=>$('#intro').hidden=true;$('#ab2').onclick=()=>{$('#intro').hidden=true;$('#p-about').hidden=false;closePops('p-about')};
@@ -750,7 +751,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
  C.update(dt);camDist=cam.position.distanceTo(C.target);adapt(ts);
  if(L.traffic)stepCars(dt,simNow);stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
  if(ts-lastS>500){lastS=ts;if(L.signals)stepSignals(simNow);if(follow)$('#rtx').textContent=follow.info()}
- if(ts-lastL>300){lastL=ts;light();if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;$('#cnt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
+ if(ts-lastL>300){lastL=ts;light();if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;$('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live traffic + simulated':'simulated';$('#cntt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
  for(const f of LD.onFrame)f(dt,simNow,camDist,U.night.value);const W=SEA[season];scene.fog.near=W.near?camDist*W.near:camDist*.9+300;scene.fog.far=W.far?camDist*W.far+300:camDist*4.2+3200;
  if(particles.visible){const a=pPos,fall=season==='rain'?260:40,len=season==='rain'?7:2;for(let i=0;i<PN;i++){let y=PB[i*3+1]-fall*dt;if(y<0)y+=500;PB[i*3+1]=y;if(season==='sand')PB[i*3]+=dt*60;if(PB[i*3]>800)PB[i*3]-=1600;
   const x=C.target.x+PB[i*3],z=C.target.z+PB[i*3+2];a[i*6]=x;a[i*6+1]=y;a[i*6+2]=z;a[i*6+3]=x+(season==='sand'?len*3:0);a[i*6+4]=y+len;a[i*6+5]=z}pGeo.attributes.position.needsUpdate=true}
@@ -760,7 +761,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
 
 /* ---------- start ---------- */
-(async()=>{try{D=await loadData();[LAT0,LON0,MN,ME]=D.o;nR=D.r.length;
+(async()=>{try{D=await loadData();D.names=D.names.map(n=>typeof n==='string'?n.replace(/\s+:/g,':'):n);[LAT0,LON0,MN,ME]=D.o;nR=D.r.length;
  Object.assign(LD,{THREE,D,P,scene,D2R,LOW,R,ground,groundMat,NBH,VIEWS,slug,wM,post});if(window.wideBuild){say('Sketching the rest of Dubai',.38);await tick();try{wideBuild(LD)}catch(e){console.error('wide',e)}}
  say('Laying out the streets',.4);await tick();buildAreas();buildRoads();buildStreets();
  say('Raising '+D.b.length.toLocaleString()+' buildings',.6);await tick();buildBuildings();
