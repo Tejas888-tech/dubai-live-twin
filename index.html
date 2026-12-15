@@ -413,7 +413,7 @@ function buildStreets(){const N=NODE.length,deg=new Uint16Array(N),nw=new Float3
  const trim=k=>deg[k]>=3?nw[k]/2+3.6:deg[k]===2?.8:0,SWW=3.2,KH=.17;
  const SW=[],SWU=[],CB=[],LP=[],CW=[];const t=[];
  EDG.forEach(e=>{if(e.tun)return;const c=e.c,yo=.12+(6-c)*.03,t0=trim(e.a),t1=trim(e.b);
-  if(c>=2&&c<=5&&e.L>t0+t1+3){const pl=trimPl(e,t0,e.L-t1);
+  if(c>=2&&c<=5&&e.L>t0+t1+3&&!(c===5&&Math.min(Math.hypot(e.f[0]+11456,e.f[1]+9974),Math.hypot(e.f.at(-3)+11456,e.f.at(-2)+9974))<42)){const pl=trimPl(e,t0,e.L-t1);
    for(const sd of[1,-1]){ribbon(offPl(pl,sd*(e.w/2+SWW/2)),SWW,SW,SWU,null,null,yo+KH);
     const ed=offPl(pl,sd*e.w/2);for(let j=0;j<ed.length/3-1;j++){const x0=ed[j*3],y0=ed[j*3+1],z0=ed[j*3+2]+yo,x1=ed[j*3+3],y1=ed[j*3+4],z1=ed[j*3+5]+yo;CB.push(x0,z0,-y0,x1,z1,-y1,x1,z1+KH,-y1,x0,z0,-y0,x1,z1+KH,-y1,x0,z0+KH,-y0)}}}
   if(c<=4&&(!LOW||c<=2)){const sp=c<=1?48:38,off=e.w/2+(c<=1?1.4:1.5),sides=c<=1?[1]:[1,-1];for(let q=sp*.5+hash(e.a)*10;q<e.L-8;q+=sp){at(e,q,t);const dx=t[3],dy=t[4];
@@ -456,6 +456,150 @@ function at(e,s,o){const c=e.cum,f=e.f;let i=1;while(i<c.length-1&&c[i]<s)i++;co
 
 /* ---------- build: buildings ---------- */
 let bMesh,BL=[],bTri=[],bVert=[],bCol;const SKC=new THREE.Color(0xf3f1ec);
+// Campus details based on the supplied walkthrough. Local axes follow the south frontage of 16.
+const campusBlocks=new Map([[311732281,15],[311732286,16],[311732287,17]]);
+const campusAngles=Math.atan2(13.1,28.4);
+const campusViews={'mdx-dubai':[-7,0,49,10],'mdx-15':[77,3,36,8],'mdx-16':[13,0,34,8],'mdx-17':[-28,0,38,9],'mdx-walk':[43,-3,32,9]};
+function campusPose(id){
+ const [x,z,dist,tilt]=campusViews[id],a=campusAngles;
+ return {x:-11452.6+x*Math.cos(a)+z*Math.sin(a),z:9944.7-x*Math.sin(a)+z*Math.cos(a),dist:dist*Math.max(1,1.12*innerHeight/innerWidth),az:360-a/D2R+(id==='mdx-15'?10:0),tilt}
+}
+function prepareCampus(){
+ for(const b of D.b){
+  const n=campusBlocks.get(b[0]);
+  if(n){
+   b[5]=D.names.push('Middlesex University - Block '+n)-1;b[3]=9;b[6]=4;b[1]=16.8;
+   if(n===17&&b[7].length===28&&b[7][10]===-11452.6){
+    // Leave the central passage open below the bridge.
+    b[7].splice(10,6,-11466.04,-9950.9);
+   }
+  }else if(b[0]===320866139)b[5]=D.names.push('Dubai Knowledge Park - Block 19')-1;
+ }
+}
+function buildCampus(){
+ if(!BL.some(b=>campusBlocks.has(b.id)))return;
+ const T=THREE,root=new T.Group();root.position.set(-11452.6,0,9944.7);root.rotation.y=campusAngles;scene.add(root);
+ const white=0xf3eee1,stone=0xd9c5a7,teal=0x579b94,iron=0x25333c;
+ const tiles=[],panes=[],dummy=new T.Object3D();
+ let offsetX=0,offsetZ=0,rot=0;
+ function box(x,y,z,w,h,d,c=white,angle=0,gl=false){
+  dummy.position.set(offsetX+x*Math.cos(rot)+z*Math.sin(rot),y,offsetZ+z*Math.cos(rot)-x*Math.sin(rot));
+  dummy.rotation.set(0,rot,angle);dummy.scale.set(w,h,d);dummy.updateMatrix();(gl?panes:tiles).push([dummy.matrix.clone(),c])
+ }
+ function arch(x,z,w,spring,h,top,depth){
+  const path=new T.Shape();path.moveTo(-w/2,top);path.lineTo(-w/2,spring);
+  for(let j=0;j<=32;j++){const t=Math.PI*j/32;path.lineTo(-w*.5*Math.cos(t),spring+h*Math.sin(t))}
+  path.lineTo(w/2,top);path.closePath();
+  const mesh=new T.Mesh(new T.ExtrudeGeometry(path,{depth,bevelEnabled:false}),new T.MeshStandardMaterial({color:white}));
+  mesh.position.set(offsetX+x*Math.cos(rot)+z*Math.sin(rot),0,offsetZ+z*Math.cos(rot)-x*Math.sin(rot));mesh.rotation.y=rot;mesh.receiveShadow=mesh.castShadow=true;root.add(mesh);
+  for(let j=0;j<24;j++){const t=(j+.5)*Math.PI/24,dx=w*.5*Math.sin(t),dy=h*Math.cos(t);box(x-w*.5*Math.cos(t),spring+h*Math.sin(t)+.045,z+depth+.02,Math.hypot(dx,dy)*.134,.13,.08,teal,Math.atan2(dy,dx))}
+ }
+ function sign(x,y,z,w,h,n,clock=false){
+  const cv=document.createElement('canvas');cv.width=1024;cv.height=clock?1024:Math.round(1024*h/w);
+  const g=cv.getContext('2d');g.fillStyle='#faf7ee';g.fillRect(0,0,1024,cv.height);
+  if(clock){
+   g.translate(512,512);g.fillStyle='#171714';g.strokeStyle='#977536';g.lineWidth=34;g.beginPath();g.arc(0,0,475,0,2*Math.PI);g.stroke();
+   for(let i=0;i<12;i++){g.fillRect(-13,-440,26,76);g.rotate(Math.PI/6)}
+   g.rotate(-1);g.fillRect(-21,-255,42,280);g.rotate(1.91);g.fillRect(-14,-356,28,380)
+  }else{
+   const H=cv.height;g.fillStyle='#a70d28';g.beginPath();g.moveTo(22,.1*H);g.lineTo(115,.1*H);g.lineTo(115,.59*H);g.lineTo(68,.91*H);g.lineTo(22,.59*H);g.fill();
+   g.fillStyle='white';g.font='bold 35px Arial';g.fillText('M',54,H*.55);
+   g.fillStyle='#151924';g.font='bold '+Math.floor(H*.33)+'px Arial';g.fillText('جامعة ميدلسكس دبي',145,H*.4,820);
+   g.font='bold '+Math.round(H*.44)+'px Arial';g.fillText('Middlesex University Dubai',143,H*.86,711);
+   g.fillStyle='#166760';g.fillText(n,884,H*.86,124)
+  }
+  const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;tex.anisotropy=4;
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(offsetX+x*Math.cos(rot)+z*Math.sin(rot),y,offsetZ+z*Math.cos(rot)-x*Math.sin(rot));m.rotation.y=rot;root.add(m)
+ }
+ function wing(start,width,n,count){
+  const pitch=width/count,mid=start+width/2;
+  box(mid,8.55,.13,width,17,.38);box(mid,.52,.38,width,1,.23,stone);
+  for(let i=0;i<count;i++){
+   const x=start+pitch*(i+.5),w=pitch*.62;
+   for(let j=0;j<4;j++){
+    const y=2.62+4.03*j;
+    box(x,y,.36,w+.24,2.65,.14,0xd5cdbc);box(x,y,.46,w,2.43,.09,[0x224d65,0x1e4054,0x345d72][(i+j)%3],0,true);
+    box(x,y,.53,.065,2.44,.06);box(x,y-1.25,.56,w+.32,.13,.43);
+    if(!j||i%3===0)box(x,y-.52,.53,w,.055,.06)
+   }
+   box(x,17.52,.04,1.23,.79,.72);box(x,17.96,.04,1.44,.13,.88)
+  }
+  box(mid,16.98,.22,width,.25,.69);
+  for(let j=-2;j<=2;j++)box(mid+j*pitch,9.8,1.04,.44,9.3,1.28);
+  box(mid,14.38,1,pitch*4.5,.28,2.33);
+  for(let j=-14;j<=14;j++)box(mid+j*pitch*.15,14.91,2.1,.044,1,.044,iron);
+  box(mid,15.39,2.1,pitch*4.32,.09,.095,iron);
+  for(let j=-2;j<=2;j++){
+   box(mid+j*pitch,2.45,1.04,.37,4.78,1.32);
+   if(j<2)arch(mid+(j+.5)*pitch,1.26,pitch,3.65,.86,4.91,.48)
+  }
+  box(mid,5.43,1.23,pitch*4.2,1.53,1.28);
+  sign(mid,5.43,1.9,pitch*4.16,1.46,n);
+  box(mid,.21,2.4,width,.38,5.1,stone);
+  for(const s of [-1,1]){if(n===15&&s===1)continue;box(mid+s*width*.32,.65,4.1,width*.34,.63,.85,0x516c31);box(mid+s*width*.32,.98,4.1,width*.34,.19,.76,0x789347)}
+ }
+ wing(-49.35,34.55,17,10);wing(0,31.25,16,9);
+ offsetX=55.2;offsetZ=-1.05;rot=-.185;wing(0,45.85,15,12);
+ // Block 15 entrance and recessed upper terrace.
+ for(const x of [32,41.6]){
+  box(x,6,1.9,1.25,12,3.4);box(x,7.53,3.68,1.32,.22,.27,teal);
+  box(x,3,3.76,.71,4,.18,0x22465a,0,true)
+ }
+ arch(36.8,2.85,8.45,3.22,2.16,7.3,.77);
+ box(36.8,6.57,3.63,10.68,1.83,.49);sign(36.8,6.57,3.9,10.55,1.77,'15');
+ box(36.8,12.34,1.92,10.9,.38,3.84);box(36.8,7.46,1.92,10.9,.25,3.84,teal);
+ for(const x of [34.5,39.1])box(x,9.86,3.3,.36,4.88,.36);
+ box(36.8,1.89,.67,5.14,3.54,.39,0x244556,0,true);
+ for(const x of [34.23,35.51,36.8,38.09,39.37])box(x,2,.9,.09,3.5,.1,iron);
+ box(36.8,3.19,.9,5.2,.08,.1,iron);
+ for(let i=0;i<5;i++)box(36.8,.05*(5-i),4.98+i*.34,10.5,.1*(5-i),.35,stone);
+ offsetX=offsetZ=rot=0;
+ // Main gateway and paired wind towers.
+ for(const x of [-14.8,0]){
+  box(x,9,.02,4.15,18,2.6);box(x,18.98,0,4.3,2.8,3.3,teal);box(x,19,1.7,3.83,2.55,.14,0x665e50);
+  for(const s of [-1,1])for(const k of [-1,1])box(x+k*.93,19,1.8,3.11,.085,.09,white,s*.94);
+  box(x,20.53,0,4.96,.3,4.06);
+  for(let i=0;i<4;i++){box(x,2.69+4.1*i,1.37,2.89,2.83,.18,0x285369,0,true);box(x,2.69+4.1*i,1.51,.09,2.83,.07);box(x,1.29+4.1*i,1.52,3.12,.15,.33)}
+ }
+ arch(-7.4,-7.6,10.8,8.68,5.45,17.62,8.73);sign(-7.4,15.83,1.19,9.42,2.16,'16–17');
+ box(-7.4,.54,-12,11,1.02,27,stone);
+ for(let i=0;i<7;i++)box(-7.4,.07*(7-i),1.55+i*.45,11,.14*(7-i),.48,white);
+ for(const x of [-12.6,-2.2]){
+  box(x,4.44,1.22,.18,8.77,.12,teal);box(x,4.24,1.52,.065,7.16,.065,iron);
+  for(const [j,col] of [0x008445,0xffffff,0x17191e].entries())box(x+.97,7.37-j*.37,1.55,1.84,.37,.064,col);
+  box(x+.24,7,1.6,.48,1.11,.084,0xd62232)
+ }
+ // Covered link to 15.
+ box(43.5,.4,-6,24.4,.8,12,stone);
+ for(let i=0;i<6;i++)box(43.5,.065*(6-i),i*.43,24.2,.13*(6-i),.45,white);
+ for(const z of [-8,-.8]){
+  for(const x of [31.9,36.7,50.3,55.1])box(x,3.62,z,.98,7.22,1.08);
+  for(const [x,w,h] of [[34.3,4.8,1.14],[43.5,13.6,2.27],[52.7,4.8,1.14]])arch(x,z-.53,w,4.22,h,7.35,1.06)
+ }
+ for(let i=0;i<=18;i++)box(31.8+i*1.29,7.15,-4.4,.21,.25,7.6,teal);
+ // Clock on the roundabout island.
+ const cx=-16.7,cz=25.5;
+ box(cx,.25,cz,12,.36,10,0x7d9444);box(cx,.48,cz,3.67,.25,9.9,stone);
+ for(const s of [-1,1]){
+  box(cx+s*4.8,.76,cz,1.1,.81,9.8,0x50752f);
+  box(cx+s*3.5,.68,cz-2.4,2,.6,1.6,white);
+  for(let j=0;j<7;j++)box(cx+s*3.5+.24*(j-3),1.22,cz-2.4,.29,.45+.2*Math.cos(j),1.25,0x719740);
+  box(-7.4+s*5.07,1.55,3,.075,.075,3.58,iron);
+  for(let j=0;j<5;j++)box(-7.4+s*5.07,.81,1.35+j*.83,.062,1.5,.062,iron)
+ }
+ box(cx,1.86,cz,1.92,2.95,1.92,0xba936a);
+ for(let i=0;i<12;i++)box(cx,.65+.22*i,cz,1.98,.044,1.98,0x916b4a);
+ box(cx,4.42,cz,2.55,2.44,2.55,stone);sign(cx,4.42,cz+1.29,2.21,2.21,'',true);
+ for(let j=0;j<8;j++)box(cx,5.67+j*.15,cz,3.2-j*.38,.16,3.2-j*.38);
+ for(const [parts,glass] of [[tiles,false],[panes,true]]){
+  const mat=new T.MeshStandardMaterial({roughness:glass?.19:.76,metalness:glass?.42:.03,envMap:reflectionMap,envMapIntensity:glass?.9:.32});
+  mat.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*0.115;')};
+  const obj=new T.InstancedMesh(new T.BoxGeometry(),mat,parts.length);
+  parts.forEach(([matrix,c],i)=>{obj.setMatrixAt(i,matrix);obj.setColorAt(i,new T.Color(c))});obj.castShadow=obj.receiveShadow=true;obj.frustumCulled=false;root.add(obj)
+ }
+ LD.onFrame.push(()=>root.visible=Math.hypot(cam.position.x+11452.6,cam.position.z-9944.7)<1950)
+}
+
 function buildBuildings(){const isGlass=b=>b[1]>45&&b[3]!==1&&b[3]!==10&&b[3]!==8,hasHip=b=>{if(b[7].length!==8||b[3]!==1&&b[3]!==2||b[1]>13||b[0]===446646206)return false;const f=b[7],a=Math.abs((f[0]*f[3]-f[2]*f[1])+(f[2]*f[5]-f[4]*f[3])+(f[4]*f[7]-f[6]*f[5])+(f[6]*f[1]-f[0]*f[7]))/2;return a>40&&a<900&&hash(Math.abs(b[0])*3.3+.2)<.72},hasPar=b=>b[0]>0&&b[0]!==446646206&&!isGlass(b)&&b[3]!==10&&b[3]!==7&&b[1]>3.5&&!hasHip(b);
  let nv=0;for(const b of D.b){const n=b[7].length/2;nv+=n*6*(hasPar(b)?3:1)+(n-2)*3+(hasHip(b)?18:0)}
  const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),col=new Float32Array(nv*3),uv=new Float32Array(nv*2),aw=new Float32Array(nv),af=new Float32Array(nv*3),av=new Float32Array(nv*2);let v=0;const c=new THREE.Color(),cr=new THREE.Color();
@@ -939,7 +1083,7 @@ function buildCars(){const nb=(D.meta&&D.meta.boxes||[0]).length,n=Math.round((L
  CARS.forEach((k,i)=>cMesh.setColorAt(i,c.setHex(pal[(rnd()*pal.length)|0])));cMesh.instanceColor.needsUpdate=true;scene.add(cMesh);for(let i=0;i<3;i++)closeCars.push(makeCloseCar(i))}
 
 /* ---------- places ---------- */
-const VIEWS=[['Dubai Knowledge Park · DKP',25.1032,55.1632,1550,'dubai-knowledge-park'],['Middlesex University · DKP',25.10315,55.16385,480,'mdx-dubai'],["DXB · Terminal 2 · SyncTwin view",25.266094,55.356946,920,"dxb-camera-0"],["DXB · Terminal 1 · SyncTwin view",25.248318,55.352228,920,"dxb-camera-1"],["DXB · Terminal 3 · Concourse B · SyncTwin view",25.2465,55.360782,920,"dxb-camera-2"],['Burj Khalifa',25.1972,55.2744,1100,'burj-khalifa'],['The Dubai Mall',25.1985,55.2796,700,'dubai-mall'],['Dubai Fountain',25.1952,55.2760,520,'dubai-fountain'],['Dubai Opera',25.1956,55.2716,520,'dubai-opera'],['Emirates Towers',25.2175,55.2826,900,'emirates-towers'],['Sheikh Zayed Road',25.2050,55.2720,1500,'sheikh-zayed-road'],['Business Bay Bay Avenue',25.1855,55.2700,900,'bay-avenue'],['Dubai Water Canal',25.1880,55.2620,1300,'dubai-water-canal'],['Whole area',25.1930,55.2780,4200,'whole-area']];
+const VIEWS=[['Dubai Knowledge Park · DKP',25.1032,55.1632,1550,'dubai-knowledge-park'],['Middlesex University · DKP',25.10315,55.16385,480,'mdx-dubai'],['MDX · Block 15',25.103,55.165,40,'mdx-15'],['MDX · Block 16',25.103,55.164,40,'mdx-16'],['MDX · Block 17',25.103,55.164,40,'mdx-17'],['MDX · Covered walkway',25.103,55.164,40,'mdx-walk'],["DXB · Terminal 2 · SyncTwin view",25.266094,55.356946,920,"dxb-camera-0"],["DXB · Terminal 1 · SyncTwin view",25.248318,55.352228,920,"dxb-camera-1"],["DXB · Terminal 3 · Concourse B · SyncTwin view",25.2465,55.360782,920,"dxb-camera-2"],['Burj Khalifa',25.1972,55.2744,1100,'burj-khalifa'],['The Dubai Mall',25.1985,55.2796,700,'dubai-mall'],['Dubai Fountain',25.1952,55.2760,520,'dubai-fountain'],['Dubai Opera',25.1956,55.2716,520,'dubai-opera'],['Emirates Towers',25.2175,55.2826,900,'emirates-towers'],['Sheikh Zayed Road',25.2050,55.2720,1500,'sheikh-zayed-road'],['Business Bay Bay Avenue',25.1855,55.2700,900,'bay-avenue'],['Dubai Water Canal',25.1880,55.2620,1300,'dubai-water-canal'],['Whole area',25.1930,55.2780,4200,'whole-area']];
 const NBH=[['Dubai Knowledge Park',25.1032,55.1632,9500,520],['Downtown Dubai',25.1950,55.2770],['Business Bay',25.1860,55.2840],['DIFC',25.2115,55.2805],['Al Wasl',25.1985,55.2560],['Al Safa',25.1790,55.2560],['Al Quoz',25.1710,55.2690],['Za\'abeel',25.2085,55.2950],['Trade Centre',25.2165,55.2760]];
 const STN={'دبي مول / برج خليفة':'Burj Khalifa/Dubai Mall','أبراج الإمارات':'Emirates Towers','الخليج التجاري':'Business Bay','المركز المالي':'Financial Centre'};
 const PNAME={hotel:'Hotel',sight:'Sight',view:'Viewpoint',art:'Artwork',cafe:'Café',food:'Restaurant',mosque:'Mosque',health:'Hospital',school:'School',fuel:'Fuel',ferry:'Water taxi',metro:'Metro station'};
@@ -947,7 +1091,7 @@ const ICON={hotel:'<path d="M3 17V8M3 13h18v4M21 17v-6a2 2 0 00-2-2h-8v4"/>',sig
 const LABS=[];const lab=$('#lab');
 function mkLab(txt,cls,x,y,z,min,max,extra){const e=document.createElement('div');e.className='l '+cls;if(cls.startsWith('pin')){e.innerHTML=`<svg viewBox="0 0 24 24">${ICON[extra.k]||ICON.art}</svg>`;e.title=txt}else e.textContent=txt;lab.appendChild(e);
  const o={e,v:V3(x,y,z),min,max,vis:false,extra,pin:cls.startsWith('pin')};LABS.push(o);return o}
-function buildLabels(){for(const b of BL){if(b.nm<0||!/^Middlesex University/i.test(D.names[b.nm]))continue;let x=0,y=0;for(let i=0;i<b.f.length;i+=2){x+=b.f[i];y+=b.f[i+1]}mkLab(D.names[b.nm], 'lm',x*2/b.f.length,y*2/b.f.length,b.h+4,30,690)}NBH.forEach(n=>{const[x,y]=P(n[1],n[2]);mkLab(n[0],'nb',x,y,40,n[4]||600,n[3]||9500)});LD.lab.forEach(a=>mkLab(...a));
+function buildLabels(){for(const b of BL){if(b.nm<0||!/^Middlesex University/i.test(D.names[b.nm]))continue;let x=0,y=0;for(let i=0;i<b.f.length;i+=2){x+=b.f[i];y+=b.f[i+1]}mkLab(D.names[b.nm], 'lm',x*2/b.f.length,y*2/b.f.length,b.h+4,85,690)}NBH.forEach(n=>{const[x,y]=P(n[1],n[2]);mkLab(n[0],'nb',x,y,40,n[4]||600,n[3]||9500)});LD.lab.forEach(a=>mkLab(...a));
  const seen={};EDG.forEach(e=>{if(e.nm<0||e.c>4||e.L<140||e.tun||/\(|Upper Level|Lower Level/.test(D.names[e.nm]))return;const nm=D.names[e.nm];const p=at(e,e.L/2,[]);const S=seen[nm]||(seen[nm]=[]);if(S.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(e.c<=2?900:600)))return;S.push(p);mkLab(nm,'st',p[0],p[1],p[2]+2,40,e.c<=2?3000:e.c<=3?1600:900)});
  const FAM=/Burj Khalifa|Emirates Towers Hotel|Emirates Office|Address - Downtown|Address Sky View|Rose Rayhaan|Gevora|Index Tower|JW Marriott|Opera Grand|Dubai Mall/;BL.forEach((b,i)=>{if(b.nm<0||!(b.h>=250||FAM.test(D.names[b.nm])&&b.h>40))return;let cx=0,cy=0;const n=b.f.length/2;for(let j=0;j<n;j++){cx+=b.f[j*2];cy+=b.f[j*2+1]}mkLab(D.names[b.nm],'lm',cx/n,cy/n,b.h+12,60,b.h>400?7000:b.h>250?3000:1800)});
  D.p.forEach(p=>{const[k,nm,x,y]=p;let n=nm>=0?D.names[nm]:PNAME[k];if(k==='metro')n=(STN[n]||n)+' metro station';mkLab(n,'pin '+k,x,y,k==='metro'?16:4,0,k==='metro'?2600:k==='sight'||k==='view'?1600:k==='hotel'?1100:k==='food'||k==='cafe'?520:800,{k,n})})}
@@ -1099,7 +1243,7 @@ chipRow($('#pq'),[['high','High'],['balanced','Balanced'],['low','Low']],LOW?'lo
 /* places + search */
 function viewList(){const html=a=>a.map(v=>`<button data-k="${esc(v[4]||slug(v[0]))}">${esc(v[0])}</button>`).join('');$('#pv').innerHTML=html(VIEWS);$('#pn').innerHTML=html(NBH)}
 const PLACES=[];
-function goPlace(id,push=true){const p=PLACES.find(q=>q.id===id);if(!p)return;if(push&&location.hash.slice(1)!==id){lastId=id;location.hash=id}flyTo(p.v,p.d);if(p.b>=0)selectB(p.b)}
+function goPlace(id,push=true){const p=PLACES.find(q=>q.id===id);if(!p)return;if(push&&location.hash.slice(1)!==id){lastId=id;location.hash=id}if(Object.hasOwn(campusViews,id)){C.gy=4.5;C.flyTo(campusPose(id),1.3);return}flyTo(p.v,p.d);if(p.b>=0)selectB(p.b)}
 for(const id of['#pv','#pn'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b){goPlace(b.dataset.k);closePops('')}});
 let saved=[];try{saved=JSON.parse(localStorage.getItem('living-dubai-saved')||'[]')}catch(e){}
 function drawSaved(){$('#ps').innerHTML=saved.length?saved.map((s,i)=>`<button data-i="${i}">${esc(s.n)}</button>`).join(''):'<span class="n">None yet.</span>'}
@@ -1120,7 +1264,7 @@ function selectB(i){if(selB>=0){const o=selB;selB=-1;restoreB(o);if(colorBy!=='p
  $('#bca').textContent=nb;$('#bct').textContent=b.nm>=0?D.names[b.nm]:'Building';
  const hs=['estimated from footprint','recorded','from floor count','sketched'][b.src];
  $('#bcd').innerHTML=[['Height',`${Math.round(b.h)} m <small style="color:#8e939a">· ${hs}</small>`],b.mh?['Starts at',Math.round(b.mh)+' m']:null,['Floors',b.lv],['Use',KINDN[b.k]],['Footprint',Math.round(a).toLocaleString()+' m²'],['Floor area','about '+Math.round(a*b.lv).toLocaleString()+' m²'],['Facade',b.glass?'Glass curtain wall':'Plaster and stone']].filter(Boolean).map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('');
- $('#bcr').innerHTML=b.id<0?'Sketched by district rules; not a mapped building.':`Mapped building · ID ${b.id}${b.src===0?'. No height or floor count is recorded for it yet.':'.'}`;$('#bc').hidden=false;$('#intro').hidden=true}
+ if(campusBlocks.has(b.id)){$('#bcd').innerHTML='<dt>Use</dt><dd>University</dd><dt>Floors</dt><dd>4 · estimated</dd>';$('#bcr').textContent='Campus identification and architectural details based on the supplied walkthrough. Dimensions approximate.'}else $('#bcr').innerHTML=b.id<0?'Sketched by district rules; not a mapped building.':`Mapped building · ID ${b.id}${b.src===0?'. No height or floor count is recorded for it yet.':'.'}`;$('#bc').hidden=false;$('#intro').hidden=true}
 $('#bcx').onclick=()=>selectB(-1);
 /* intro/about/feed */
 $('#go').onclick=()=>$('#intro').hidden=true;$('#ab2').onclick=()=>{$('#intro').hidden=true;$('#p-about').hidden=false;closePops('p-about')};
@@ -1327,7 +1471,7 @@ let RSV=[],rsvAt=0;const LPRI=l=>l.pin?2:l.e.classList.contains('nb')?0:l.e.clas
 function labels(){const W=innerWidth,H=innerHeight,tx=C.target.x,tz=C.target.z,far=camDist*3.2+600,now=performance.now();
  if(now-rsvAt>400){rsvAt=now;RSV=[];for(const el of document.querySelectorAll('.hud.tl,#bar,#feed,#cnt,#intro,#bc,#ride,#toast,.pop:not([hidden])')){if(el.hidden||!el.getClientRects().length)continue;const r=el.getBoundingClientRect();if(r.width&&r.height)RSV.push([r.left-4,r.top-4,r.right+4,r.bottom+4])}}
  const cand=[];
- for(const l of LABS){let show=camDist>=l.min&&camDist<=l.max;if(show){const c=l.e.classList;if(l.pin)show=L.pins&&!l.e.dataset.off;else if(c.contains('st'))show=L.streets;else show=L.labels}
+ const campusClose=camDist<85&&Math.hypot(tx+11428,tz-9932)<104;for(const l of LABS){let show=!campusClose&&camDist>=l.min&&camDist<=l.max;if(show){const c=l.e.classList;if(l.pin)show=L.pins&&!l.e.dataset.off;else if(c.contains('st'))show=L.streets;else show=L.labels}
   let d2=0;if(show){const dx=l.v.x-tx,dz=l.v.z-tz;d2=dx*dx+dz*dz;if(d2>far*far)show=false}
   if(show){tv.copy(l.v).project(cam);show=tv.z<1&&Math.abs(tv.x)<1.02&&Math.abs(tv.y)<1.02}
   if(show)cand.push([l,((tv.x+1)/2*W)|0,((1-tv.y)/2*H)|0,LPRI(l)*1e12+d2+(l.vis?0:2e5)]);else if(l.vis){l.e.style.display='none';l.vis=false}}
@@ -1643,7 +1787,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 (async()=>{try{D=await loadData();D.names=D.names.map(n=>typeof n==='string'?n.replace(/\s+:/g,':'):n);[LAT0,LON0,MN,ME]=D.o;nR=D.r.length;
  Object.assign(LD,{THREE,D,P,scene,D2R,LOW,R,ground,groundMat,NBH,VIEWS,slug,wM,post});if(window.wideBuild){say('Sketching the rest of Dubai',.38);await tick();try{wideBuild(LD)}catch(e){console.error('wide',e)}}
  say('Laying out the streets',.4);await tick();buildAreas();buildRoads();buildStreets();
- say('Raising '+D.b.length.toLocaleString()+' buildings',.6);await tick();buildBuildings();
+ say('Raising '+D.b.length.toLocaleString()+' buildings',.6);await tick();prepareCampus();buildBuildings();buildCampus();
  say('Planting the trees',.8);await tick();buildTrees();detailMotorways();buildRail();buildCars();buildFountain();
  say('Naming the streets',.92);await tick();buildLabels();buildPlaces();buildLayerPanel();viewList();drawSaved();applySeason();
  const bk=P(25.1955,55.2745);OPEN={x:bk[0]+150,z:-bk[1]+250,dist:2300,az:322,tilt:34};const hv=/^#(-?[\d.]+),(-?[\d.]+),([\d.]+),(-?[\d.]+),([\d.]+)$/.exec(location.hash);HV=!!hv;C.snap(hv?{x:+hv[1],z:+hv[2],dist:+hv[3],az:+hv[4],tilt:+hv[5]}:{...OPEN,dist:OPEN.dist*1.7,az:OPEN.az-28,tilt:OPEN.tilt+9});
@@ -1653,12 +1797,12 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  }
  roadButton();
  $('#lsl').value=lsNow();$('#futn').textContent=`${BL.filter(b=>b.k===10).length} buildings and ${D.a.filter(a=>a[0]===8).length} sites in the centre are mapped as under construction; they turn amber.`;
- const h0=location.hash.slice(1);if(h0&&!HV){lastId=h0;goPlace(h0,false)}
+ const h0=location.hash.slice(1);if(h0&&!HV){lastId=h0;if(Object.hasOwn(campusViews,h0)){C.fy=C.gy=4.5;C.snap(campusPose(h0))}else goPlace(h0,false)}
  initTraffic();startObservations();recolor();applyL();light();if(preview)for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
  const T=sunTimes(Date.now());post(`Sunrise ${fT.format(T.rise)} · sunset ${fT.format(T.set)}`,null,0,Date.now()-90000);
  started=true;$('#intro').hidden=true;if(new URLSearchParams(location.search).get('view')==='highway')launchHighway();requestAnimationFrame(t=>{last=t;frame(t);$('#load').classList.add('gone');setTimeout(()=>$('#load').remove(),1500);
   if(!HV&&!h0)setTimeout(()=>{if(!C.ptr.size&&!C.fly&&C.goal.dist>OPEN.dist*1.5)C.flyTo(OPEN,3.2)},350);setTimeout(()=>{if(!HV&&!h0&&!highwayActive&&!follow&&$('#bc').hidden&&camDist>900)$('#intro').hidden=false},HV||h0?1800:3900);
-  setInterval(()=>{const g=C.goal,v=`#${g.x.toFixed(0)},${g.z.toFixed(0)},${g.dist.toFixed(0)},${((g.az%360+360)%360).toFixed(0)},${g.tilt.toFixed(0)}`;if(!highwayActive&&!C.fly&&v!==location.hash){lastId=v.slice(1);history.replaceState(null,'',v)}},1500)})}
+  setInterval(()=>{const g=C.goal,v=`#${g.x.toFixed(0)},${g.z.toFixed(0)},${g.dist.toFixed(0)},${((g.az%360+360)%360).toFixed(0)},${g.tilt.toFixed(0)}`;const named=location.hash.slice(1);if(Object.hasOwn(campusViews,named)){const p=campusPose(named);if(Math.hypot(g.x-p.x,g.z-p.z,g.dist-p.dist,g.tilt-p.tilt,g.az-p.az)<.05)return}if(!highwayActive&&!C.fly&&v!==location.hash){lastId=v.slice(1);history.replaceState(null,'',v)}},1500)})}
  catch(err){say('The city could not load: '+err.message);console.error(err)}})();
 }
 </script>
