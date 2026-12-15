@@ -95,7 +95,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:#b9b6b0}.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}
 </style>
 <div id="lab"></div>
-<header class="hud tl"><h1>LIVING DUBAI</h1><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
+<header class="hud tl"><h1>LIVING DUBAI</h1><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><button id="roadNow" disabled>Checking road traffic…</button><button id="gpsOpen" aria-controls="gpsPanel" aria-expanded="false">Vehicle GPS</button> <a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
 <nav class="hud" id="bar" aria-label="Map tools">
  <button data-p="p-search" aria-label="Search" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
  <button data-p="p-layers" aria-label="Layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/></svg></button>
@@ -107,6 +107,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 </nav>
 
 <div class="pop" id="p-search" hidden><input class="srch" id="q" type="search" placeholder="A place, street, building or event" autocomplete="off"><p class="n" id="qh">Burj Khalifa, Al Khail Road, a hotel, a metro station</p><ul class="lst" id="qr"></ul></div>
+<div class="pop" id="gpsPanel" hidden><h3>My vehicle <button id="gpsClose">Close</button></h3><p class="n">Use a phone in this vehicle. Choose the icon, allow location, then select Show on map. Only this device appears. No citywide vehicle feed is connected.</p><select id="gpsType" aria-label="My vehicle type"><option value="0">Car</option><option value="1">SUV</option><option value="2">Truck</option></select><p id="gpsNote" role="status">Device GPS off</p><div class="chips"><button id="gpsToggle" class="on">Start device GPS</button><button id="gpsFocus" disabled>Show on map</button></div><p class="n">The app displays fixes locally. TomTom receives map tile requests for the area you view. GPS stops when the page is hidden. Set up while parked.</p></div>
 <div class="pop" id="p-layers" hidden><div id="lay"></div></div>
 <div class="pop" id="p-places" hidden>
  <h3>Views</h3><div class="chips" id="pv"></div>
@@ -164,7 +165,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 <div class="hud" id="ride" hidden><span id="rtx"></span><button id="rstop">Stop</button></div>
 
 <style>
-#mode{display:inline-block;text-decoration:none;color:#95efd7;background:#0b222bef;border:1px solid #95efd76b;padding:9px 11px;pointer-events:auto;border-radius:10px;font:600 12px system-ui}#station{width:fit-content;padding:4px 7px;background:#091b28cc;border-radius:6px}#mode:hover{border-color:white}#openHwy,#hw button{font:600 13px/1.3 system-ui,sans-serif;padding:10px 15px;cursor:pointer;pointer-events:auto;background:#102532ef;border:1px solid #ffffff36;border-radius:10px;color:white}
+#roadNow,#gpsOpen{pointer-events:auto;border-radius:8px;font:600 12px system-ui;color:white;background:#102532ed;padding:9px 10px}#gpsOpen{border:1px solid #68d6bb}#roadNow{display:block;max-width:min(315px,90vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px;border-left:4px solid #aac5ca;text-align:left}#gpsNote{font-size:13px;color:#a9efdf}#gpsFocus:disabled{opacity:.46}#feed[hidden]{display:none!important}@media(max-width:480px){#gpsOpen,#mode,#openHwy{font-size:10px!important;padding:8px 5px!important}}#mode{display:inline-block;text-decoration:none;color:#95efd7;background:#0b222bef;border:1px solid #95efd76b;padding:9px 11px;pointer-events:auto;border-radius:10px;font:600 12px system-ui}#station{width:fit-content;padding:4px 7px;background:#091b28cc;border-radius:6px}#mode:hover{border-color:white}#openHwy,#hw button{font:600 13px/1.3 system-ui,sans-serif;padding:10px 15px;cursor:pointer;pointer-events:auto;background:#102532ef;border:1px solid #ffffff36;border-radius:10px;color:white}
 #openHwy{margin-top:12px;color:#ffdfa0;border-color:#f6d19777}
 #hw{position:fixed;inset:0;background:#9cc3de;z-index:27;overflow:hidden;color:white;font:14px/1.5 system-ui,sans-serif}
 #hw[hidden]{display:none!important}#hw canvas{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
@@ -1115,7 +1116,7 @@ const PB=new Float32Array(PN*3);for(let i=0;i<PN;i++){PB[i*3]=(Math.random()-.5)
 
 /* ---------- UI ---------- */
 const pops=[...document.querySelectorAll('.pop')];
-function closePops(ex){pops.forEach(p=>{if(p.id!==ex)p.hidden=true});document.querySelectorAll('#bar [data-p]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.p===ex&&!$('#'+ex).hidden)))}
+function closePops(ex){$("#gpsOpen").setAttribute("aria-expanded","false");pops.forEach(p=>{if(p.id!==ex)p.hidden=true});document.querySelectorAll('#bar [data-p]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.p===ex&&!$('#'+ex).hidden)))}
 document.querySelectorAll('#bar [data-p]').forEach(b=>b.addEventListener('click',()=>{const p=$('#'+b.dataset.p);p.hidden=!p.hidden;closePops(b.dataset.p);if(!p.hidden&&b.dataset.p==='p-search')$('#q').focus()}));
 const chipRow=(el,items,cur,fn)=>{el.innerHTML=items.map(([k,t])=>`<button data-k="${esc(k)}" class="${k===cur?'on':''}">${esc(t)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.k)}};
 function toast(t){if(t){$('#ttx').textContent=t;$('#toast').hidden=false;$('#intro').hidden=true}else $('#toast').hidden=true}
@@ -1143,6 +1144,91 @@ function recolor(){const leg=$('#leg'),note=$('#bnote');
  if(selB>=0)paintB(selB,0xf0b84a);bMesh.geometry.attributes.color.needsUpdate=true}
 /* layers */
 let liveTraffic, trafficStatus = '';
+// Only actual position fixes are drawn in the default view.
+let gpsWatch=null,gpsFix=null,gpsEpoch=0,gpsType=0,gpsRing,privateView=false,roadReadings=[];
+function nearestFlow(){
+ if(!liveN||Date.now()-liveAt>=300000)return null;
+ let nearest=null,best=1800;
+ for(const e of roadReadings){
+  const f=e.f;
+  for(let i=0;i<f.length-3;i+=3){
+   const dx=f[i+3]-f[i],dy=f[i+4]-f[i+1];
+   const u=cl(((C.target.x-f[i])*dx+(-C.target.z-f[i+1])*dy)/(dx*dx+dy*dy||1),0,1);
+   const x=f[i]+u*dx,y=f[i+1]+u*dy,d=Math.hypot(x-C.target.x,y+C.target.z);
+   if(d>=best)continue;
+   best=d;nearest={x,z:-y,y:f[i+2]+u*(f[i+5]-f[i+2]),d,e,rate:Math.min(e.lf||1,e.lb||1)}
+  }
+ }
+ return nearest
+}
+function showRoad(){
+ const r=nearestFlow(),b=$('#roadNow');
+ b.disabled=!r;
+ if(!r){b.textContent=!$('#traffic-flow').checked?'Traffic off · see Layers':liveAt||/unavailable|failed/i.test(trafficStatus)?'No nearby flow reading':'Checking TomTom traffic…';b.style.borderLeftColor='#939da6';return}
+ const label=r.rate<.3?'Heavy':r.rate<.7?'Slow':'Free flow';
+ b.textContent=label+' · '+(D.names[r.e.nm]||'Mapped road')+' · '+Math.round(r.d)+' m ↗';
+ b.title='TomTom · slower reported direction · checked '+fT.format(liveAt)+' GST · click to see road';
+ b.style.borderLeftColor=r.rate<.3?'#ff8075':r.rate<.7?'#ffc168':'#70e5ad'
+}
+function startRoadTools(){
+ const btn=$('#gpsToggle'),note=$('#gpsNote'),panel=$('#gpsPanel'),focus=$('#gpsFocus'),entry=$('#gpsOpen');
+ $('#roadNow').onclick=()=>{
+  const r=nearestFlow();if(!r)return;
+  if(!$('#flowTint').checked)$('#flowTint').click();
+  C.user();closePops('');$('#intro').hidden=true;
+  cityReturn={pose:{...C.pose},y:C.fy};roadButton();C.gy=r.y;C.flyTo({x:r.x,z:r.z,dist:190,tilt:51,az:C.pose.az},1.4)
+ };
+ showRoad();setInterval(showRoad,1500);
+ if(preview){entry.hidden=true;return}
+ const ring=new THREE.RingGeometry(.95,1,72);ring.rotateX(-Math.PI/2);
+ gpsRing=new THREE.Mesh(ring,new THREE.MeshBasicMaterial({color:0x36ecd8,transparent:true,opacity:.87,side:THREE.DoubleSide,depthWrite:false}));
+ gpsRing.visible=false;scene.add(gpsRing);
+ entry.onclick=()=>{const open=panel.hidden;closePops('');panel.hidden=!open;entry.setAttribute('aria-expanded',String(open))};
+ $('#gpsClose').onclick=()=>{panel.hidden=true;entry.setAttribute('aria-expanded','false')};
+ function clear(message){
+  gpsFix=null;gpsRing.visible=false;focus.disabled=true;note.textContent=message;
+  for(const m of closeCars){m.visible=false;m.count=m.userData.pad.count=0}
+ }
+ function stop(message){
+  ++gpsEpoch;if(gpsWatch!==null)navigator.geolocation.clearWatch(gpsWatch);
+  gpsWatch=null;clear(message);entry.textContent='Vehicle GPS';btn.textContent='Start device GPS';$('#gpsType').disabled=false
+ }
+ function center(){
+  if(!gpsFix)return;
+  privateView=true;C.user();cityReturn=null;roadButton();C.gy=0;
+  C.flyTo({x:gpsFix.x,z:gpsFix.z,az:C.pose.az,tilt:55,dist:Math.max(65,gpsFix.accuracy*3)},.8);
+  $('#intro').hidden=true;$('#gpsClose').click()
+ }
+ focus.onclick=center;
+ function report(p){
+  const {latitude,longitude,accuracy,heading,speed}=p.coords;
+  if(![latitude,longitude,accuracy,p.timestamp].every(Number.isFinite)||accuracy<=0||accuracy>60||Date.now()-p.timestamp>30000||p.timestamp>Date.now()+1000){clear('Waiting for a recent fix within 60 m accuracy.');return}
+  if(latitude<24.8||latitude>25.5||longitude<54.9||longitude>55.7){clear('This device is outside the Dubai map.');return}
+  const [x,y]=P(latitude,longitude),z=-y;
+  const bearing=Number.isFinite(heading)?heading:null,angle=(bearing??0)*D2R;
+  gpsFix={x,z,accuracy,time:p.timestamp};focus.disabled=false;
+  gpsRing.position.set(x,.65,z);gpsRing.scale.setScalar(Math.max(4,accuracy));gpsRing.visible=true;
+  const car=closeCars[gpsType];car.visible=true;car.count=car.userData.pad.count=1;
+  wM(car.instanceMatrix.array,0,x,.36,z,Math.sin(angle),Math.cos(angle),1,1,1);
+  car.setColorAt(0,new THREE.Color(0x13d7c8));car.instanceColor.needsUpdate=car.instanceMatrix.needsUpdate=true;
+  note.textContent='Device · '+fT.format(p.timestamp)+' GST · ±'+Math.ceil(accuracy)+' m'+(Number.isFinite(speed)&&speed>=0?' · '+Math.round(speed*3.6)+' km/h':'')+(bearing===null?' · heading unknown':'');
+  entry.textContent='GPS · ±'+Math.ceil(accuracy)+' m'
+ }
+ btn.onclick=()=>{
+  if(gpsWatch!==null){stop('Location stopped. Marker removed.');return}
+  if(!navigator.geolocation){note.textContent='Location unavailable in this browser.';return}
+  const epoch=++gpsEpoch;gpsType=Number($('#gpsType').value);$('#gpsType').disabled=true;
+  note.textContent='Waiting for device location…';btn.textContent='Stop GPS';entry.textContent='GPS pending';
+  try{gpsWatch=navigator.geolocation.watchPosition(p=>{if(epoch===gpsEpoch)report(p)},err=>{
+   if(epoch!==gpsEpoch)return;
+   if(err.code===1)stop('Location permission denied.');else clear('Waiting for device location…')
+  },{enableHighAccuracy:true,maximumAge:0,timeout:15000})}catch{stop('Location unavailable.')}
+ };
+ setInterval(()=>{if(gpsFix&&Date.now()-gpsFix.time>30000)clear('Last fix expired. Waiting for a new reading.');if(gpsWatch!==null&&!gpsFix)entry.textContent='GPS waiting'},1000);
+ addEventListener('pagehide',()=>stop('Location stopped.'));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&gpsWatch!==null)stop('Location stopped while the map was hidden.')})
+}
+
 function initTraffic() {
  const status = message => {
   $('#traffic-status').textContent = message;
@@ -1186,14 +1272,14 @@ function hueF(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(mx<6
 function flowAt(T,x,z,R){/* nearest coloured pixel to (x,z) within R metres */for(const t of T){if(x<t.x0||x>t.x1||z<t.z0||z>t.z1)continue;const S=t.S,px=(x-t.x0)/(t.x1-t.x0)*S,py=(z-t.z0)/(t.z1-t.z0)*S,rp=Math.max(1,Math.ceil(R/((t.x1-t.x0)/S)));
   let best=-1,bd=1e9;const d=t.data;for(let yy=Math.max(0,(py|0)-rp);yy<=Math.min(S-1,(py|0)+rp);yy++)for(let xx=Math.max(0,(px|0)-rp);xx<=Math.min(S-1,(px|0)+rp);xx++){const o=(yy*S+xx)*4;if(d[o+3]<110)continue;const dd=(xx-px)**2+(yy-py)**2;if(dd>=bd||dd>(R*S/(t.x1-t.x0)+.72)**2)continue;const f=hueF(d[o],d[o+1],d[o+2]);if(f<0)continue;bd=dd;best=f}return best}return -1}
 function med(a){if(!a.length)return 0;a.sort((p,q)=>p-q);return a[a.length>>1]}
-function applyFlow(T){if(!preview){FEED.length=0;drawFeed()}for(const e of EDG){e.lf=e.lb=0}liveN=0;if(!T.length){drawLive();return}
+function applyFlow(T){roadReadings=[];if(!preview){FEED.length=0;drawFeed()}for(const e of EDG){e.lf=e.lb=0}liveN=0;if(!T.length){drawLive();return}
  let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;for(const t of T){X0=Math.min(X0,t.x0);X1=Math.max(X1,t.x1);Z0=Math.min(Z0,t.z0);Z1=Math.max(Z1,t.z1)}const o=[];
  for(const e of EDG){if(e.tun||e.c>4||e.L<24||!e.mapped)continue;const f=e.f;let inb=false;for(let j=0;j<f.length;j+=3)if(f[j]>X0&&f[j]<X1&&-f[j+1]>Z0&&-f[j+1]<Z1){inb=true;break}if(!inb)continue;
   const n=Math.max(1,Math.min(10,Math.round(e.L/30))),A=[],B=[],R=Math.min(4,e.w*.35);
   for(let k=0;k<n;k++){at(e,(k+.5)/n*e.L,o);const rx=o[4],ry=-o[3];/* right of travel a→b */
    if(e.o){const v=flowAt(T,o[0],-o[1],Math.max(R,e.w*.42));if(v>=0)A.push(v)}else{const off=e.w*.25;const v1=flowAt(T,o[0]+rx*off,-(o[1]+ry*off),R),v2=flowAt(T,o[0]-rx*off,-(o[1]-ry*off),R);if(v1>=0)A.push(v1);if(v2>=0)B.push(v2)}}
   if(A.length>=Math.ceil(n*.6)){e.lf=Math.max(.08,med(A));liveN++}if(B.length>=Math.ceil(n*.6)){e.lb=Math.max(.08,med(B));liveN++}else if(e.o)e.lb=e.lf}
- liveAt=Date.now();drawLive();if(preview)jamFill()}
+ roadReadings=EDG.filter(e=>e.lf||e.lb);liveAt=Date.now();drawLive();if(preview)jamFill()}
 
 /* live density: where TomTom reports slow or stuck traffic, fill that road and direction with queued cars
    (bumper to bumper on red, gaps on orange and yellow), taking cars from roads with no live data */
@@ -1221,7 +1307,7 @@ function drawLive(){if(liveMesh){scene.remove(liveMesh);liveMesh.geometry.dispos
  liveMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));liveMesh.renderOrder=3;liveMesh.frustumCulled=false;liveMesh.visible=$('#flowTint').checked;scene.add(liveMesh)}
 function buildLayerPanel(){const nS=NODE.filter(n=>n.sig).length,cnt=k=>D.p.filter(p=>p[0]===k).length;
  const T=(k,ic,t,n,sub)=>`<label class="tg"><input type="checkbox" data-k="${k}" ${L[k]?'checked':''}><svg viewBox="0 0 24 24">${ic}</svg><span>${t}${sub?`<i>${sub}</i>`:''}</span><small>${n??''}</small></label>`;
- $('#lay').innerHTML=`<div class="sec" style="margin-top:0">Data sources</div><p class="n" id="observations"></p><p class="n">No position feed for cars, trucks or Metro. Signal phases and roadside sensor readings are unavailable.</p><div class="sec">Road traffic</div>
+ $('#lay').innerHTML=`<div class="sec" style="margin-top:0">Data sources</div><p class="n" id="observations"></p><p class="n">Vehicle GPS can show this device. No citywide car, truck or Metro positions. Signal phases and roadside sensor readings are unavailable.</p><div class="sec">Road traffic</div>
  <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="traffic-flow"><span>Live traffic flow</span></label>
  <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="flowTint"><span>Traffic colours<i>Estimated flow on mapped main roads only</i></span></label>
  <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="sensorHints" checked><span>Sensor graphics<i>Illustrative gantries and lane markers</i></span></label>
@@ -1234,7 +1320,7 @@ function buildLayerPanel(){const nS=NODE.filter(n=>n.sig).length,cnt=k=>D.p.filt
  <div class="sec">Places</div>${T('pins','<circle cx="12" cy="10" r="3"/><path d="M12 21s-6-5.5-6-10.5a6 6 0 0112 0C18 15.5 12 21 12 21z"/>','Place pins',D.p.length,'Blue · food and cafés, purple · hotels, red · stations, gold · sights, green · community services')}${T('labels','<path d="M4 7h16M4 12h10M4 17h13"/>','Neighbourhoods and landmarks','')}
  <div class="sec">Buildings</div>${T('shadows','<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>','Sun shadows','')}<p class="n">${BL.length.toLocaleString()} buildings: ${BL.filter(b=>b.src<3).length.toLocaleString()} mapped in the centre, the rest sketched.</p>`;
  $('#lay').onchange=e=>{const k=e.target.dataset.k;if(k){L[k]=e.target.checked;applyL()}}}
-function applyL(){cMesh.visible=L.traffic;closeCars.forEach(m=>m.visible=L.traffic);tMesh.visible=L.metro;signalMesh.visible=sigHead.visible=L.signals;palmM.visible=L.trees;TREEM.forEach(m=>m.visible=L.trees);footMesh.visible=L.foot;sun.castShadow=L.shadows&&sunUp;
+function applyL(){cMesh.visible=L.traffic;closeCars.forEach((m,i)=>m.visible=L.traffic||!!gpsFix&&gpsType===i);tMesh.visible=L.metro;signalMesh.visible=sigHead.visible=L.signals;palmM.visible=L.trees;TREEM.forEach(m=>m.visible=L.trees);footMesh.visible=L.foot;sun.castShadow=L.shadows&&sunUp;
  document.querySelectorAll('#lab .pin').forEach(e=>e.dataset.off=L.pins?'':'1');}
 let sunUp=true;
 $('#sets').innerHTML=[['shadows','Sun shadows'],['labels','Neighbourhood and landmark labels'],['streets','Street names'],['pins','Place pins']].map(([k,t])=>`<label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" data-s="${k}" ${L[k]?'checked':''}><span>${t}</span></label>`).join('');
@@ -1774,7 +1860,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
  if(Math.abs(cam.fov-targetFov)>.02){cam.fov=targetFov;cam.updateProjectionMatrix()}
  if(L.traffic)stepCars(dt,simNow);if(preview)stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
  if(ts-lastS>500){lastS=ts;if(L.signals)stepSignals(simNow);if(follow)$('#rtx').textContent=follow.info()}
- if(ts-lastL>300){lastL=ts;light();if(liveN&&Date.now()-liveAt>=300000){applyFlow([]);trafficStatus="Traffic expired";$("#traffic-status").textContent=trafficStatus}if(ts-jamT>4000){jamT=ts;if(preview)jamFill()}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;if(!preview){$('#feed').hidden=!FEED.length;$('#fhs').textContent='TomTom';$('#cntt').textContent=liveN?'TomTom · road flow checked '+fT.format(liveAt)+' GST · no vehicle GPS':'No current road readings · no vehicle GPS';}else $('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live traffic + simulated':'simulated';if(preview)$('#cntt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
+ if(ts-lastL>300){lastL=ts;light();if(liveN&&Date.now()-liveAt>=300000){applyFlow([]);trafficStatus="Traffic expired";$("#traffic-status").textContent=trafficStatus}if(ts-jamT>4000){jamT=ts;if(preview)jamFill()}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;if(!preview){$('#feed').hidden=!FEED.length;$('#fhs').textContent='TomTom';$('#cntt').textContent=liveN?'TomTom · road flow checked '+fT.format(liveAt)+' GST':'No current road readings';if(!preview)$('#cntt').textContent+=gpsFix?' · this device GPS':' · no vehicle feed';}else $('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live traffic + simulated':'simulated';if(preview)$('#cntt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
  for(const f of LD.onFrame)f(dt,simNow,camDist,U.night.value);const W=SEA[effectiveSeason()];scene.fog.near=W.near?camDist*W.near:camDist*.61+160;scene.fog.far=W.far?camDist*W.far+300:camDist*3.65+780+2080*sm(80,900,camDist);
  if(particles.visible){const a=pPos,fall=effectiveSeason()==='rain'?260:40,len=effectiveSeason()==='rain'?7:2;for(let i=0;i<PN;i++){let y=PB[i*3+1]-fall*dt;if(y<0)y+=500;PB[i*3+1]=y;if(effectiveSeason()==='sand')PB[i*3]+=dt*60;if(PB[i*3]>800)PB[i*3]-=1600;
   const x=C.target.x+PB[i*3],z=C.target.z+PB[i*3+2];a[i*6]=x;a[i*6+1]=y;a[i*6+2]=z;a[i*6+3]=x+(effectiveSeason()==='sand'?len*3:0);a[i*6+4]=y+len;a[i*6+5]=z}pGeo.attributes.position.needsUpdate=true}
@@ -1798,11 +1884,11 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  roadButton();
  $('#lsl').value=lsNow();$('#futn').textContent=`${BL.filter(b=>b.k===10).length} buildings and ${D.a.filter(a=>a[0]===8).length} sites in the centre are mapped as under construction; they turn amber.`;
  const h0=location.hash.slice(1);if(h0&&!HV){lastId=h0;if(Object.hasOwn(campusViews,h0)){C.fy=C.gy=4.5;C.snap(campusPose(h0))}else goPlace(h0,false)}
- initTraffic();startObservations();recolor();applyL();light();if(preview)for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
+ initTraffic();startObservations();startRoadTools();recolor();applyL();light();if(preview)for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
  const T=sunTimes(Date.now());post(`Sunrise ${fT.format(T.rise)} · sunset ${fT.format(T.set)}`,null,0,Date.now()-90000);
  started=true;$('#intro').hidden=true;if(new URLSearchParams(location.search).get('view')==='highway')launchHighway();requestAnimationFrame(t=>{last=t;frame(t);$('#load').classList.add('gone');setTimeout(()=>$('#load').remove(),1500);
   if(!HV&&!h0)setTimeout(()=>{if(!C.ptr.size&&!C.fly&&C.goal.dist>OPEN.dist*1.5)C.flyTo(OPEN,3.2)},350);setTimeout(()=>{if(!HV&&!h0&&!highwayActive&&!follow&&$('#bc').hidden&&camDist>900)$('#intro').hidden=false},HV||h0?1800:3900);
-  setInterval(()=>{const g=C.goal,v=`#${g.x.toFixed(0)},${g.z.toFixed(0)},${g.dist.toFixed(0)},${((g.az%360+360)%360).toFixed(0)},${g.tilt.toFixed(0)}`;const named=location.hash.slice(1);if(Object.hasOwn(campusViews,named)){const p=campusPose(named);if(Math.hypot(g.x-p.x,g.z-p.z,g.dist-p.dist,g.tilt-p.tilt,g.az-p.az)<.05)return}if(!highwayActive&&!C.fly&&v!==location.hash){lastId=v.slice(1);history.replaceState(null,'',v)}},1500)})}
+  setInterval(()=>{if(privateView)return;const g=C.goal,v=`#${g.x.toFixed(0)},${g.z.toFixed(0)},${g.dist.toFixed(0)},${((g.az%360+360)%360).toFixed(0)},${g.tilt.toFixed(0)}`;const named=location.hash.slice(1);if(Object.hasOwn(campusViews,named)){const p=campusPose(named);if(Math.hypot(g.x-p.x,g.z-p.z,g.dist-p.dist,g.tilt-p.tilt,g.az-p.az)<.05)return}if(!highwayActive&&!C.fly&&v!==location.hash){lastId=v.slice(1);history.replaceState(null,'',v)}},1500)})}
  catch(err){say('The city could not load: '+err.message);console.error(err)}})();
 }
 </script>
