@@ -152,9 +152,9 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
  .feed{left:8px;bottom:48px;width:calc(100vw - 16px);max-height:30vh}#cnt{left:8px;font-size:11px;display:block;max-width:calc(100vw - 16px)}#cnt::before{display:inline-block;margin-right:6px;vertical-align:middle}#key{display:flex;margin:4px 0 0;padding:0;border:0}#toast{bottom:100px}#ride{top:auto;bottom:110px;max-width:calc(100vw - 24px)}#bc{bottom:auto;top:54px;right:8px}}
 </style>
 <section class="hud feed" id="feed"><button id="fh" aria-expanded="true">City activity <small id="fhs">simulated</small><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4"/></svg></button><ol id="fl"></ol></section>
-<footer class="hud" id="cnt"><span id="cntt">–</span><span id="key" title="Real map: built from map data. Sketched: approximate. Live: TomTom road speeds now."><i class="k1"></i>Real map<i class="k2"></i>Sketched<i class="k3"></i>Traffic layer</span></footer>
+<footer class="hud" id="cnt"><span id="cntt">–</span><span id="key" title="Real map: built from map data. Sketched: approximate. Traffic colours show estimated road flow."><i class="k1"></i>Real map<i class="k2"></i>Sketched<i class="k3"></i>Traffic layer</span></footer>
 <div class="card" id="intro"><p>The sun is real. Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport stand building by building where the map puts them; the rest of Dubai is sketched around them. Find Dubai Knowledge Park in Views. Open Layers for data sources.</p>
- <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Road colours show traffic conditions. Use Preview for simulated vehicles.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
+ <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Road colours show traffic conditions. Select Show simulated vehicles to animate traffic.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
 <div class="pop" id="p-about" hidden><h3>About</h3>
  <p>A miniature of Dubai, from Jebel Ali and the Marina to Deira and the airport. In Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport every building, road, lane, bridge, traffic light, tree, park and pool stands where the map puts it, and the Burj Khalifa rises to its 828 m. Around them the coast, the Creek, the Water Canal, the Palm, the main roads, the metro and the landmarks are placed by hand, and the ordinary buildings are raised district by district. The sun and its shadows are worked out for Dubai at the moment shown. The little cars keep right and queue at the mapped lights; the metro, the abras on the Creek and the planes into DXB keep timetables of their own.</p>
  <h3>How it knows</h3>
@@ -1106,9 +1106,9 @@ const dH=ms=>((ms/36e5+4)%24+24)%24,dayStart=ms=>Math.floor((ms+144e5)/864e5)*86
 let ST={d:-1};function sunTimes(ms){const d=dayStart(ms);if(d===ST.d)return ST;let rise=0,set=0,pv=null;for(let m=0;m<=1440;m+=3){const a=sunPos(d+m*6e4,25.19,55.28).alt/D2R+.833;if(pv!==null){if(pv<0&&a>=0)rise=d+m*6e4;if(pv>=0&&a<0)set=d+m*6e4}pv=a}return ST={d,rise,set}}
 
 /* ---------- state ---------- */
-if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to move, pinch to zoom, twist with two fingers to turn. Road colours show traffic conditions. Use Preview for simulated vehicles.'}
+if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to move, pinch to zoom, twist with two fingers to turn. Road colours show traffic conditions. Select Show simulated vehicles to animate traffic.'}
 let OPEN=null,HV=false,simNow=Date.now(),playOff=0,lightAt=null,season='actual',follow=null,fly=null,camDist=1800,selB=-1,colorBy='plain',future=false,started=false;
-const L={traffic:preview,metro:preview,signals:preview,trees:true,pins:true,streets:true,labels:true,shadows:!LOW,foot:true};
+const L={traffic:preview,metro:preview,signals:preview,trees:true,pins:false,streets:true,labels:true,shadows:!LOW,foot:true};
 /* weather particles */
 const PN=LOW?2500:7000,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(PN*6);pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
 const pMat=new THREE.LineBasicMaterial({color:0xcfd6dd,transparent:true,opacity:.45});const particles=new THREE.LineSegments(pGeo,pMat);particles.frustumCulled=false;particles.visible=false;scene.add(particles);
@@ -1319,7 +1319,7 @@ function buildLayerPanel(){const nS=NODE.filter(n=>n.sig).length,cnt=k=>D.p.filt
  <div class="sec">Nature</div>${T('trees','<path d="M12 21v-6M6 13a6 6 0 1112 0z"/>','Trees',D.t.length,(D.meta.trees_real||'')?'':'')}
  <div class="sec">Places</div>${T('pins','<circle cx="12" cy="10" r="3"/><path d="M12 21s-6-5.5-6-10.5a6 6 0 0112 0C18 15.5 12 21 12 21z"/>','Place pins',D.p.length,'Blue · food and cafés, purple · hotels, red · stations, gold · sights, green · community services')}${T('labels','<path d="M4 7h16M4 12h10M4 17h13"/>','Neighbourhoods and landmarks','')}
  <div class="sec">Buildings</div>${T('shadows','<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>','Sun shadows','')}<p class="n">${BL.length.toLocaleString()} buildings: ${BL.filter(b=>b.src<3).length.toLocaleString()} mapped in the centre, the rest sketched.</p>`;
- $('#lay').onchange=e=>{const k=e.target.dataset.k;if(k){L[k]=e.target.checked;applyL()}}}
+ $('#lay').onchange=e=>{const k=e.target.dataset.k;if(k){L[k]=e.target.checked;applyL();const setting=document.querySelector('#sets [data-s="'+k+'"]');if(setting)setting.checked=L[k]}}}
 function applyL(){cMesh.visible=L.traffic;closeCars.forEach((m,i)=>m.visible=L.traffic||!!gpsFix&&gpsType===i);tMesh.visible=L.metro;signalMesh.visible=sigHead.visible=L.signals;palmM.visible=L.trees;TREEM.forEach(m=>m.visible=L.trees);footMesh.visible=L.foot;sun.castShadow=L.shadows&&sunUp;
  document.querySelectorAll('#lab .pin').forEach(e=>e.dataset.off=L.pins?'':'1');}
 let sunUp=true;
@@ -1505,14 +1505,15 @@ function readAirport(data,station){
 }
 function startObservations(){
  const mode=$('#mode'),reports=new Map();
- mode.textContent=preview?'Simulation · Exit':'Preview simulation';
+ mode.textContent=preview?'Simulated vehicles · Exit':'Show simulated vehicles';
+ mode.title=preview?'Cars and trains are animated. Exit to see road conditions without simulated vehicles.':'Animate vehicles using live road speeds where available. Positions are simulated.';
  function link(){const u=new URL(location.href);u.searchParams.delete('view');if(preview)u.searchParams.delete('preview');else u.searchParams.set('preview','1');mode.href=u.href}
  link();mode.onpointerdown=link;mode.onfocus=link;
  if(!preview){
   for(const e of document.querySelectorAll('#lay [data-k="traffic"],#lay [data-k="metro"],#lay [data-k="signals"],#sensorHints')){e.checked=false;e.disabled=true}
   sensorHints.visible=fMesh.visible=false;$('#flowTint').checked=true;$('#flowTint').onchange();
   for(const e of document.querySelectorAll('#pw button:not([data-k="actual"]),#pp button,#lsl'))e.disabled=true;
-  $('#pp').previousElementSibling.textContent='Switch to Preview simulation for playback and manual weather.';
+  $('#pp').previousElementSibling.textContent='Select Show simulated vehicles for playback and manual weather.';
   $('#feed').hidden=true
  }
  let checked=false;
@@ -1860,7 +1861,12 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
  if(Math.abs(cam.fov-targetFov)>.02){cam.fov=targetFov;cam.updateProjectionMatrix()}
  if(L.traffic)stepCars(dt,simNow);if(preview)stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
  if(ts-lastS>500){lastS=ts;if(L.signals)stepSignals(simNow);if(follow)$('#rtx').textContent=follow.info()}
- if(ts-lastL>300){lastL=ts;light();if(liveN&&Date.now()-liveAt>=300000){applyFlow([]);trafficStatus="Traffic expired";$("#traffic-status").textContent=trafficStatus}if(ts-jamT>4000){jamT=ts;if(preview)jamFill()}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;if(!preview){$('#feed').hidden=!FEED.length;$('#fhs').textContent='TomTom';$('#cntt').textContent=liveN?'TomTom · road flow checked '+fT.format(liveAt)+' GST':'No current road readings';if(!preview)$('#cntt').textContent+=gpsFix?' · this device GPS':' · no vehicle feed';}else $('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live traffic + simulated':'simulated';if(preview)$('#cntt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
+ if(ts-lastL>300){lastL=ts;light();if(liveN&&Date.now()-liveAt>=300000){applyFlow([]);trafficStatus="Traffic expired";$("#traffic-status").textContent=trafficStatus}if(ts-jamT>4000){jamT=ts;if(preview)jamFill()}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}if(!preview){$('#feed').hidden=!FEED.length;$('#fhs').textContent='Road conditions';$('#cntt').textContent=liveN?'Road flow checked '+fT.format(liveAt)+' GST':'No current road readings';if(!preview)$('#cntt').textContent+=gpsFix?' · this device GPS':' · no vehicle feed';}else $('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live roads · simulated vehicles':'simulated vehicles';if(preview){
+  let moving=L.metro?TRAINS.length:0;
+  if(L.traffic)for(const k of CARS)if(k.on)moving++;
+  const flow=liveN?'Road flow checked '+fT.format(liveAt)+' GST':'No current road readings';
+  $('#cntt').textContent=moving.toLocaleString()+' simulated vehicles · '+flow
+ }}
  for(const f of LD.onFrame)f(dt,simNow,camDist,U.night.value);const W=SEA[effectiveSeason()];scene.fog.near=W.near?camDist*W.near:camDist*.61+160;scene.fog.far=W.far?camDist*W.far+300:camDist*3.65+780+2080*sm(80,900,camDist);
  if(particles.visible){const a=pPos,fall=effectiveSeason()==='rain'?260:40,len=effectiveSeason()==='rain'?7:2;for(let i=0;i<PN;i++){let y=PB[i*3+1]-fall*dt;if(y<0)y+=500;PB[i*3+1]=y;if(effectiveSeason()==='sand')PB[i*3]+=dt*60;if(PB[i*3]>800)PB[i*3]-=1600;
   const x=C.target.x+PB[i*3],z=C.target.z+PB[i*3+2];a[i*6]=x;a[i*6+1]=y;a[i*6+2]=z;a[i*6+3]=x+(effectiveSeason()==='sand'?len*3:0);a[i*6+4]=y+len;a[i*6+5]=z}pGeo.attributes.position.needsUpdate=true}
