@@ -95,7 +95,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:#b9b6b0}.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}
 </style>
 <div id="lab"></div>
-<header class="hud tl"><h1>LIVING DUBAI</h1><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><button id="openHwy">Road level ↓</button></header>
+<header class="hud tl"><h1>LIVING DUBAI</h1><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
 <nav class="hud" id="bar" aria-label="Map tools">
  <button data-p="p-search" aria-label="Search" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
  <button data-p="p-layers" aria-label="Layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/></svg></button>
@@ -113,8 +113,8 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
  <h3>Saved <button id="savev">Save this view</button></h3><div class="chips" id="ps"><span class="n">None yet.</span></div>
  <h3>Neighbourhoods</h3><div class="chips" id="pn"></div></div>
 <div class="pop" id="p-light" hidden>
- <h3>Light <button id="lreal">Real time</button></h3><input type="range" id="lsl" min="0" max="1439" step="1" aria-label="Time of day for the light"><p class="n">Preview: lighting only. Vehicles and events stay live.</p>
- <h3>Season &amp; weather preview</h3><div class="chips" id="pw"></div><p class="n" id="pwn">Actual shows a clear sky: live weather needs a data feed this page does not have.</p>
+ <h3>Light <button id="lreal">Real time</button></h3><input type="range" id="lsl" min="0" max="1439" step="1" aria-label="Time of day for the light"><p class="n">Preview: lighting only. This does not change observation times.</p>
+ <h3>Season &amp; weather preview</h3><div class="chips" id="pw"></div><p class="n" id="pwn">Checking weather…</p>
  <h3>Playback</h3><p class="n" style="margin:0 0 6px">Simulated traffic re-runs for the moment you choose.</p><div class="chips" id="pp"></div>
  <h3>The ground</h3><select id="gsel"><option value="map">Map colours</option><option value="plain">Plain sand</option><option value="sat">Survey (no land use)</option></select><p class="n">Land use, parks, water and parking as mapped.</p>
  <h3>The city to come</h3><label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="future"><span>Show buildings and sites under construction</span></label><p class="n" id="futn"></p></div>
@@ -151,20 +151,20 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
  .feed{left:8px;bottom:48px;width:calc(100vw - 16px);max-height:30vh}#cnt{left:8px;font-size:11px;display:block;max-width:calc(100vw - 16px)}#cnt::before{display:inline-block;margin-right:6px;vertical-align:middle}#key{display:flex;margin:4px 0 0;padding:0;border:0}#toast{bottom:100px}#ride{top:auto;bottom:110px;max-width:calc(100vw - 24px)}#bc{bottom:auto;top:54px;right:8px}}
 </style>
 <section class="hud feed" id="feed"><button id="fh" aria-expanded="true">City activity <small id="fhs">simulated</small><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4"/></svg></button><ol id="fl"></ol></section>
-<footer class="hud" id="cnt"><span id="cntt">–</span><span id="key" title="Real map: built from map data. Sketched: approximate. Live: TomTom road speeds now."><i class="k1"></i>Real map<i class="k2"></i>Sketched<i class="k3"></i>Live traffic</span></footer>
-<div class="card" id="intro"><p>The sun is real. Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport stand building by building where the map puts them; the rest of Dubai is sketched around them. Click a car or a train to ride along.</p>
- <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Street cars are simulated; their speeds follow live TomTom traffic.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
+<footer class="hud" id="cnt"><span id="cntt">–</span><span id="key" title="Real map: built from map data. Sketched: approximate. Live: TomTom road speeds now."><i class="k1"></i>Real map<i class="k2"></i>Sketched<i class="k3"></i>Traffic layer</span></footer>
+<div class="card" id="intro"><p>The sun is real. Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport stand building by building where the map puts them; the rest of Dubai is sketched around them. Find Dubai Knowledge Park in Views. Open Layers for data sources.</p>
+ <p class="m" id="hint">Drag to move, right-drag to turn and tilt, scroll to zoom. Road colours show traffic conditions. Use Preview for simulated vehicles.</p><div class="row"><button id="go">Explore</button><button id="ab2">About</button></div></div>
 <div class="pop" id="p-about" hidden><h3>About</h3>
  <p>A miniature of Dubai, from Jebel Ali and the Marina to Deira and the airport. In Downtown, Business Bay, DIFC, the Marina, JBR, JLT, Deira, Garhoud and the airport every building, road, lane, bridge, traffic light, tree, park and pool stands where the map puts it, and the Burj Khalifa rises to its 828 m. Around them the coast, the Creek, the Water Canal, the Palm, the main roads, the metro and the landmarks are placed by hand, and the ordinary buildings are raised district by district. The sun and its shadows are worked out for Dubai at the moment shown. The little cars keep right and queue at the mapped lights; the metro, the abras on the Creek and the planes into DXB keep timetables of their own.</p>
  <h3>How it knows</h3>
  <dl class="how"><dt style="--c:#7fc28f">Mapped</dt><dd>footprints, roads, lanes, lights and trees in the centre</dd><dt style="--c:#7fb3d5">Estimated</dt><dd>heights where no height or floor count is recorded</dd><dt style="--c:#e6c58c">Computed</dt><dd>the sun, the light and the shadows</dd><dt style="--c:#9aa0a6">Sketched</dt><dd>the city beyond the centre, placed by hand or by district rules</dd><dt style="--c:#c39bd3">Simulated</dt><dd>cars that queue at mapped lights, metro, abras, planes, lit windows</dd></dl>
- <p class="fine">Click any building to see where its height comes from. About one building in seven in the centre has a recorded height or floor count; the others are judged by footprint and kind. The Burj Khalifa is modelled by hand, stepping back around its spire. The TomTom traffic layer shows road speeds relative to free flow. Weather chips are previews. Street cars are simulated but slow down where TomTom shows live congestion; feed items marked “live” come from that data. Map data © OpenStreetMap contributors (ODbL).</p></div>
+ <p class="fine">Click any building to see where its height comes from. About one building in seven in the centre has a recorded height or floor count; the others are judged by footprint and kind. The Burj Khalifa is modelled by hand, stepping back around its spire. The TomTom traffic layer shows road speeds relative to free flow. Airport observations come from Iowa Environmental Mesonet. Weather effects approximate the reporting station. Moving vehicles and signals appear only in simulation preview. Street cars are simulated but slow down where TomTom shows live congestion; feed items marked “live” come from that data. Map data © OpenStreetMap contributors (ODbL).</p></div>
 <div class="hud" id="toast" hidden><span id="ttx"></span><button id="tback">Back to now</button></div>
 <aside class="hud" id="bc" hidden><button class="x" id="bcx" aria-label="Close">×</button><div class="a" id="bca"></div><h3 id="bct"></h3><dl id="bcd"></dl><div class="rec" id="bcr"></div></aside>
 <div class="hud" id="ride" hidden><span id="rtx"></span><button id="rstop">Stop</button></div>
 
 <style>
-#openHwy,#hw button{font:600 13px/1.3 system-ui,sans-serif;padding:10px 15px;cursor:pointer;pointer-events:auto;background:#102532ef;border:1px solid #ffffff36;border-radius:10px;color:white}
+#mode{display:inline-block;text-decoration:none;color:#95efd7;background:#0b222bef;border:1px solid #95efd76b;padding:9px 11px;pointer-events:auto;border-radius:10px;font:600 12px system-ui}#station{width:fit-content;padding:4px 7px;background:#091b28cc;border-radius:6px}#mode:hover{border-color:white}#openHwy,#hw button{font:600 13px/1.3 system-ui,sans-serif;padding:10px 15px;cursor:pointer;pointer-events:auto;background:#102532ef;border:1px solid #ffffff36;border-radius:10px;color:white}
 #openHwy{margin-top:12px;color:#ffdfa0;border-color:#f6d19777}
 #hw{position:fixed;inset:0;background:#9cc3de;z-index:27;overflow:hidden;color:white;font:14px/1.5 system-ui,sans-serif}
 #hw[hidden]{display:none!important}#hw canvas{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
@@ -184,8 +184,8 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 <nav aria-label="Highway camera and display"><button id="hwOverview" aria-pressed="true">Median</button><button id="hwLow">Road</button><button id="hwHigh">Aerial</button><button id="hwScan" aria-pressed="true">Sensors</button><button id="hwPause">Pause</button></nav>
 <div id="hwTips">Drag to look around · Scroll to zoom</div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="wide.js"></script>
-<script src="traffic.js"></script>
+<script src="wide.js?v=dkp1"></script>
+<script src="traffic.js?v=dkp1"></script>
 <script>
 {
 const $=s=>document.querySelector(s),D2R=Math.PI/180,lmsg=$('#lmsg'),lbar=document.querySelectorAll('#load .ink');
@@ -272,8 +272,8 @@ const hash=n=>{n=Math.sin(n*12.9898)*43758.5453;return n-Math.floor(n)};
 let rs=3;const rnd=()=>{rs=rs+0x6D2B79F5|0;let t=Math.imul(rs^rs>>>15,1|rs);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
 /* ---------- data ---------- */
-let nR=0;const LD={onFrame:[],lab:[]};
-async function loadData(){const r=await fetch('city.json');if(!r.ok)throw new Error('city.json '+r.status);
+let nR=0;const preview=new URLSearchParams(location.search).get('preview')==='1';const LD={onFrame:[],lab:[],preview};
+async function loadData(){const r=await fetch('city.json',{cache:'no-cache'});if(!r.ok)throw new Error('city.json '+r.status);
  if(!r.body||!r.body.getReader)return r.json();const len=+r.headers.get('content-length')||0,rd=r.body.getReader(),ch=[];let got=0;
  for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;say(`Fetching the map · ${(got/1048576).toFixed(1)} MB`+(len?` of ${(len/1048576).toFixed(1)}`:''),len?.35*Math.min(1,got/len):.2)}
  return JSON.parse(await new Blob(ch).text())}
@@ -348,7 +348,7 @@ function buildRoads(){const P3=[],UV=[],AR=[],SK=[],PIL=[];const LW=[3.6,3.6,3.5
  D.n.forEach((n,i)=>NODE.push({x:n[0],y:n[1],sig:n[2],ph:hash(i)*56,out:[]}));
  D.r.forEach((r,i)=>{const[c,l,o,nm,a,b,f]=r;const w=l*LW[c]+(c<2?1.6:.8);const tun=f.some((v,j)=>j%3===2&&v<-1);
   const cum=[0];for(let j=3;j<f.length;j+=3)cum.push(cum[cum.length-1]+Math.hypot(f[j]-f[j-3],f[j+1]-f[j-2]));
-  const e={c,l,o,nm,a,b,f,cum,L:cum[cum.length-1]||1,w,lw:LW[c],tun,v:[24,16,16,13,11,9,5][c],slow:0};EDG.push(e);
+  const e={mapped:i<nR,c,l,o,nm,a,b,f,cum,L:cum[cum.length-1]||1,w,lw:LW[c],tun,v:[24,16,16,13,11,9,5][c],slow:0};EDG.push(e);
   NODE[a].out.push([i,1]);if(!o)NODE[b].out.push([i,-1]);
   if(!tun){ribbon(f,w,P3,UV,AR,[l,w,c<=4?1:0,o],.12+(6-c)*.03,SK);for(let s=20;s<e.L;s+=36){const p=at(e,s,[]);if(p[2]>4)PIL.push(p)}}});
  const g=geoFrom(new Float32Array(P3),null,null,{aUV:new THREE.BufferAttribute(new Float32Array(UV),2),aR:new THREE.BufferAttribute(new Float32Array(AR),4)});g.computeVertexNormals();
@@ -668,7 +668,7 @@ function detailMotorways(){
    const mesh=inst(geo,mat,b.length,shadow);b.forEach((m,i)=>mesh.setMatrixAt(i,m));scene.add(mesh);
    tiles.push([mesh,b[0].elements[12],b[0].elements[14]])
   }
-  LD.onFrame.push(()=>{for(const [mesh,x,z] of tiles)mesh.visible=(list!==bushes&&list!==beds||L.trees)&&Math.hypot(x-cam.position.x,z-cam.position.z)<(geo===truss?2250:1450)})
+  LD.onFrame.push(()=>{for(const [mesh,x,z] of tiles)mesh.visible=(geo!==truss||sensorHints.visible)&&(list!==bushes&&list!==beds||L.trees)&&Math.hypot(x-cam.position.x,z-cam.position.z)<(geo===truss?2250:1450)})
  }
  batch(truss,material,portals,true);
  const cube=new T.BoxGeometry();
@@ -939,15 +939,15 @@ function buildCars(){const nb=(D.meta&&D.meta.boxes||[0]).length,n=Math.round((L
  CARS.forEach((k,i)=>cMesh.setColorAt(i,c.setHex(pal[(rnd()*pal.length)|0])));cMesh.instanceColor.needsUpdate=true;scene.add(cMesh);for(let i=0;i<3;i++)closeCars.push(makeCloseCar(i))}
 
 /* ---------- places ---------- */
-const VIEWS=[["DXB · Terminal 2 · SyncTwin view",25.266094,55.356946,920,"dxb-camera-0"],["DXB · Terminal 1 · SyncTwin view",25.248318,55.352228,920,"dxb-camera-1"],["DXB · Terminal 3 · Concourse B · SyncTwin view",25.2465,55.360782,920,"dxb-camera-2"],['Burj Khalifa',25.1972,55.2744,1100,'burj-khalifa'],['The Dubai Mall',25.1985,55.2796,700,'dubai-mall'],['Dubai Fountain',25.1952,55.2760,520,'dubai-fountain'],['Dubai Opera',25.1956,55.2716,520,'dubai-opera'],['Emirates Towers',25.2175,55.2826,900,'emirates-towers'],['Sheikh Zayed Road',25.2050,55.2720,1500,'sheikh-zayed-road'],['Business Bay Bay Avenue',25.1855,55.2700,900,'bay-avenue'],['Dubai Water Canal',25.1880,55.2620,1300,'dubai-water-canal'],['Whole area',25.1930,55.2780,4200,'whole-area']];
-const NBH=[['Downtown Dubai',25.1950,55.2770],['Business Bay',25.1860,55.2840],['DIFC',25.2115,55.2805],['Al Wasl',25.1985,55.2560],['Al Safa',25.1790,55.2560],['Al Quoz',25.1710,55.2690],['Za\'abeel',25.2085,55.2950],['Trade Centre',25.2165,55.2760]];
+const VIEWS=[['Dubai Knowledge Park · DKP',25.1032,55.1632,1550,'dubai-knowledge-park'],['Middlesex University · DKP',25.10315,55.16385,480,'mdx-dubai'],["DXB · Terminal 2 · SyncTwin view",25.266094,55.356946,920,"dxb-camera-0"],["DXB · Terminal 1 · SyncTwin view",25.248318,55.352228,920,"dxb-camera-1"],["DXB · Terminal 3 · Concourse B · SyncTwin view",25.2465,55.360782,920,"dxb-camera-2"],['Burj Khalifa',25.1972,55.2744,1100,'burj-khalifa'],['The Dubai Mall',25.1985,55.2796,700,'dubai-mall'],['Dubai Fountain',25.1952,55.2760,520,'dubai-fountain'],['Dubai Opera',25.1956,55.2716,520,'dubai-opera'],['Emirates Towers',25.2175,55.2826,900,'emirates-towers'],['Sheikh Zayed Road',25.2050,55.2720,1500,'sheikh-zayed-road'],['Business Bay Bay Avenue',25.1855,55.2700,900,'bay-avenue'],['Dubai Water Canal',25.1880,55.2620,1300,'dubai-water-canal'],['Whole area',25.1930,55.2780,4200,'whole-area']];
+const NBH=[['Dubai Knowledge Park',25.1032,55.1632,9500,520],['Downtown Dubai',25.1950,55.2770],['Business Bay',25.1860,55.2840],['DIFC',25.2115,55.2805],['Al Wasl',25.1985,55.2560],['Al Safa',25.1790,55.2560],['Al Quoz',25.1710,55.2690],['Za\'abeel',25.2085,55.2950],['Trade Centre',25.2165,55.2760]];
 const STN={'دبي مول / برج خليفة':'Burj Khalifa/Dubai Mall','أبراج الإمارات':'Emirates Towers','الخليج التجاري':'Business Bay','المركز المالي':'Financial Centre'};
 const PNAME={hotel:'Hotel',sight:'Sight',view:'Viewpoint',art:'Artwork',cafe:'Café',food:'Restaurant',mosque:'Mosque',health:'Hospital',school:'School',fuel:'Fuel',ferry:'Water taxi',metro:'Metro station'};
 const ICON={hotel:'<path d="M3 17V8M3 13h18v4M21 17v-6a2 2 0 00-2-2h-8v4"/>',sight:'<path d="M12 3l2.6 5.6 6 .6-4.5 4 1.3 6L12 16.3 6.6 19.2l1.3-6-4.5-4 6-.6z"/>',view:'<circle cx="12" cy="12" r="3"/><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/>',art:'<circle cx="12" cy="12" r="7"/>',cafe:'<path d="M4 9h12v5a4 4 0 01-4 4H8a4 4 0 01-4-4zM16 10h2a2 2 0 010 4h-2"/>',food:'<path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 3c-2 2-2 6 0 8v10"/>',mosque:'<path d="M5 20v-7a7 7 0 0114 0v7zM12 3v3"/>',health:'<path d="M12 5v14M5 12h14"/>',school:'<path d="M3 9l9-4 9 4-9 4zM7 11v5c3 2 7 2 10 0v-5"/>',fuel:'<path d="M5 20V5h8v15M13 9h3l2 3v6"/>',ferry:'<path d="M3 17c3 2 6 2 9 0s6-2 9 0M5 14l1-5h12l1 5"/>',metro:'<path d="M7 4h10v11H7zM7 11h10M9 19l-2 2M15 19l2 2"/>'};
 const LABS=[];const lab=$('#lab');
 function mkLab(txt,cls,x,y,z,min,max,extra){const e=document.createElement('div');e.className='l '+cls;if(cls.startsWith('pin')){e.innerHTML=`<svg viewBox="0 0 24 24">${ICON[extra.k]||ICON.art}</svg>`;e.title=txt}else e.textContent=txt;lab.appendChild(e);
  const o={e,v:V3(x,y,z),min,max,vis:false,extra,pin:cls.startsWith('pin')};LABS.push(o);return o}
-function buildLabels(){NBH.forEach(n=>{const[x,y]=P(n[1],n[2]);mkLab(n[0],'nb',x,y,40,n[4]||600,n[3]||9500)});LD.lab.forEach(a=>mkLab(...a));
+function buildLabels(){for(const b of BL){if(b.nm<0||!/^Middlesex University/i.test(D.names[b.nm]))continue;let x=0,y=0;for(let i=0;i<b.f.length;i+=2){x+=b.f[i];y+=b.f[i+1]}mkLab(D.names[b.nm], 'lm',x*2/b.f.length,y*2/b.f.length,b.h+4,30,690)}NBH.forEach(n=>{const[x,y]=P(n[1],n[2]);mkLab(n[0],'nb',x,y,40,n[4]||600,n[3]||9500)});LD.lab.forEach(a=>mkLab(...a));
  const seen={};EDG.forEach(e=>{if(e.nm<0||e.c>4||e.L<140||e.tun||/\(|Upper Level|Lower Level/.test(D.names[e.nm]))return;const nm=D.names[e.nm];const p=at(e,e.L/2,[]);const S=seen[nm]||(seen[nm]=[]);if(S.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<(e.c<=2?900:600)))return;S.push(p);mkLab(nm,'st',p[0],p[1],p[2]+2,40,e.c<=2?3000:e.c<=3?1600:900)});
  const FAM=/Burj Khalifa|Emirates Towers Hotel|Emirates Office|Address - Downtown|Address Sky View|Rose Rayhaan|Gevora|Index Tower|JW Marriott|Opera Grand|Dubai Mall/;BL.forEach((b,i)=>{if(b.nm<0||!(b.h>=250||FAM.test(D.names[b.nm])&&b.h>40))return;let cx=0,cy=0;const n=b.f.length/2;for(let j=0;j<n;j++){cx+=b.f[j*2];cy+=b.f[j*2+1]}mkLab(D.names[b.nm],'lm',cx/n,cy/n,b.h+12,60,b.h>400?7000:b.h>250?3000:1800)});
  D.p.forEach(p=>{const[k,nm,x,y]=p;let n=nm>=0?D.names[nm]:PNAME[k];if(k==='metro')n=(STN[n]||n)+' metro station';mkLab(n,'pin '+k,x,y,k==='metro'?16:4,0,k==='metro'?2600:k==='sight'||k==='view'?1600:k==='hotel'?1100:k==='food'||k==='cafe'?520:800,{k,n})})}
@@ -961,9 +961,9 @@ const dH=ms=>((ms/36e5+4)%24+24)%24,dayStart=ms=>Math.floor((ms+144e5)/864e5)*86
 let ST={d:-1};function sunTimes(ms){const d=dayStart(ms);if(d===ST.d)return ST;let rise=0,set=0,pv=null;for(let m=0;m<=1440;m+=3){const a=sunPos(d+m*6e4,25.19,55.28).alt/D2R+.833;if(pv!==null){if(pv<0&&a>=0)rise=d+m*6e4;if(pv>=0&&a<0)set=d+m*6e4}pv=a}return ST={d,rise,set}}
 
 /* ---------- state ---------- */
-if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to move, pinch to zoom, twist with two fingers to turn. Tap a car or train to ride along. Street cars are simulated; their speeds follow live TomTom traffic.'}
+if(matchMedia('(pointer:coarse)').matches){const h=document.getElementById('hint');if(h)h.textContent='Drag to move, pinch to zoom, twist with two fingers to turn. Road colours show traffic conditions. Use Preview for simulated vehicles.'}
 let OPEN=null,HV=false,simNow=Date.now(),playOff=0,lightAt=null,season='actual',follow=null,fly=null,camDist=1800,selB=-1,colorBy='plain',future=false,started=false;
-const L={traffic:true,metro:true,signals:true,trees:true,pins:true,streets:true,labels:true,shadows:!LOW,foot:true};
+const L={traffic:preview,metro:preview,signals:preview,trees:true,pins:true,streets:true,labels:true,shadows:!LOW,foot:true};
 /* weather particles */
 const PN=LOW?2500:7000,pGeo=new THREE.BufferGeometry(),pPos=new Float32Array(PN*6);pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
 const pMat=new THREE.LineBasicMaterial({color:0xcfd6dd,transparent:true,opacity:.45});const particles=new THREE.LineSegments(pGeo,pMat);particles.frustumCulled=false;particles.visible=false;scene.add(particles);
@@ -979,7 +979,7 @@ $('#tback').onclick=()=>{lightAt=null;playOff=0;$('#lsl').value=lsNow();chipRow(
 const lsNow=()=>Math.floor((dH(Date.now()+playOff))*60);
 $('#lsl').addEventListener('input',e=>{lightAt=dayStart(Date.now())+(+e.target.value)*6e4;toast('Previewing light at '+fT.format(lightAt))});
 $('#lreal').onclick=()=>{lightAt=null;$('#lsl').value=lsNow();if(!playOff)toast('')};
-chipRow($('#pw'),[['actual','Actual'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['sand','Sandstorm'],['rain','Rain'],['fog','Fog']],'actual',k=>{season=k;applySeason()});
+chipRow($('#pw'),[['actual','Airport weather'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['sand','Sandstorm'],['rain','Rain'],['fog','Fog']],'actual',k=>{season=k;applySeason()});
 const PLAY=[['0','Live'],['-1800000','30 min ago'],['-7200000','2 h ago'],['-43200000','12 h ago'],['start','Start of day']];
 function setPlay(k){playOff=k==='start'?dayStart(Date.now())-Date.now()+6*36e5:+k;if(playOff)toast('Replaying '+fT.format(Date.now()+playOff)+' · simulated');else toast(lightAt?'Previewing light at '+fT.format(lightAt):'')}
 chipRow($('#pp'),PLAY,'0',setPlay);
@@ -1040,16 +1040,16 @@ const HUEF=[[0,.1],[12,.12],[18,.22],[27,.36],[38,.5],[60,.72],[80,.88],[360,.88
 function hueF(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(mx<60||d<45)return -1;let hh;if(mx===r)hh=60*(((g-b)/d)%6);else if(mx===g)hh=60*((b-r)/d+2);else hh=60*((r-g)/d+4);if(hh<0)hh+=360;if(hh>200)return -1;
  for(let i=1;i<HUEF.length;i++)if(hh<=HUEF[i][0]){const[a0,f0]=HUEF[i-1],[a1,f1]=HUEF[i];return f0+(f1-f0)*(hh-a0)/(a1-a0)}return 1}
 function flowAt(T,x,z,R){/* nearest coloured pixel to (x,z) within R metres */for(const t of T){if(x<t.x0||x>t.x1||z<t.z0||z>t.z1)continue;const S=t.S,px=(x-t.x0)/(t.x1-t.x0)*S,py=(z-t.z0)/(t.z1-t.z0)*S,rp=Math.max(1,Math.ceil(R/((t.x1-t.x0)/S)));
-  let best=-1,bd=1e9;const d=t.data;for(let yy=Math.max(0,(py|0)-rp);yy<=Math.min(S-1,(py|0)+rp);yy++)for(let xx=Math.max(0,(px|0)-rp);xx<=Math.min(S-1,(px|0)+rp);xx++){const o=(yy*S+xx)*4;if(d[o+3]<110)continue;const dd=(xx-px)**2+(yy-py)**2;if(dd>=bd)continue;const f=hueF(d[o],d[o+1],d[o+2]);if(f<0)continue;bd=dd;best=f}return best}return -1}
+  let best=-1,bd=1e9;const d=t.data;for(let yy=Math.max(0,(py|0)-rp);yy<=Math.min(S-1,(py|0)+rp);yy++)for(let xx=Math.max(0,(px|0)-rp);xx<=Math.min(S-1,(px|0)+rp);xx++){const o=(yy*S+xx)*4;if(d[o+3]<110)continue;const dd=(xx-px)**2+(yy-py)**2;if(dd>=bd||dd>(R*S/(t.x1-t.x0)+.72)**2)continue;const f=hueF(d[o],d[o+1],d[o+2]);if(f<0)continue;bd=dd;best=f}return best}return -1}
 function med(a){if(!a.length)return 0;a.sort((p,q)=>p-q);return a[a.length>>1]}
-function applyFlow(T){for(const e of EDG){e.lf=e.lb=0}liveN=0;if(!T.length){drawLive();return}
+function applyFlow(T){if(!preview){FEED.length=0;drawFeed()}for(const e of EDG){e.lf=e.lb=0}liveN=0;if(!T.length){drawLive();return}
  let X0=1e9,X1=-1e9,Z0=1e9,Z1=-1e9;for(const t of T){X0=Math.min(X0,t.x0);X1=Math.max(X1,t.x1);Z0=Math.min(Z0,t.z0);Z1=Math.max(Z1,t.z1)}const o=[];
- for(const e of EDG){if(e.tun||e.c>5)continue;const f=e.f;let inb=false;for(let j=0;j<f.length;j+=3)if(f[j]>X0&&f[j]<X1&&-f[j+1]>Z0&&-f[j+1]<Z1){inb=true;break}if(!inb)continue;
-  const n=Math.max(1,Math.min(10,Math.round(e.L/30))),A=[],B=[],R=Math.max(6,e.w*.4+4);
+ for(const e of EDG){if(e.tun||e.c>4||e.L<24||!e.mapped)continue;const f=e.f;let inb=false;for(let j=0;j<f.length;j+=3)if(f[j]>X0&&f[j]<X1&&-f[j+1]>Z0&&-f[j+1]<Z1){inb=true;break}if(!inb)continue;
+  const n=Math.max(1,Math.min(10,Math.round(e.L/30))),A=[],B=[],R=Math.min(4,e.w*.35);
   for(let k=0;k<n;k++){at(e,(k+.5)/n*e.L,o);const rx=o[4],ry=-o[3];/* right of travel a→b */
-   if(e.o){const v=flowAt(T,o[0],-o[1],R+e.w*.3);if(v>=0)A.push(v)}else{const off=e.w*.25+2;const v1=flowAt(T,o[0]+rx*off,-(o[1]+ry*off),R),v2=flowAt(T,o[0]-rx*off,-(o[1]-ry*off),R);if(v1>=0)A.push(v1);if(v2>=0)B.push(v2)}}
-  if(A.length){e.lf=Math.max(.08,med(A));liveN++}if(B.length){e.lb=Math.max(.08,med(B));liveN++}else if(e.o)e.lb=e.lf}
- liveAt=Date.now();drawLive();jamFill()}
+   if(e.o){const v=flowAt(T,o[0],-o[1],Math.max(R,e.w*.42));if(v>=0)A.push(v)}else{const off=e.w*.25;const v1=flowAt(T,o[0]+rx*off,-(o[1]+ry*off),R),v2=flowAt(T,o[0]-rx*off,-(o[1]-ry*off),R);if(v1>=0)A.push(v1);if(v2>=0)B.push(v2)}}
+  if(A.length>=Math.ceil(n*.6)){e.lf=Math.max(.08,med(A));liveN++}if(B.length>=Math.ceil(n*.6)){e.lb=Math.max(.08,med(B));liveN++}else if(e.o)e.lb=e.lf}
+ liveAt=Date.now();drawLive();if(preview)jamFill()}
 
 /* live density: where TomTom reports slow or stuck traffic, fill that road and direction with queued cars
    (bumper to bumper on red, gaps on orange and yellow), taking cars from roads with no live data */
@@ -1071,23 +1071,23 @@ function offPts(f,off){const n=f.length/3,o=[];for(let i=0;i<n;i++){const x=f[i*
   const l=Math.hypot(dx,dy)||1;o.push(x+dy/l*off,y-dx/l*off,f[i*3+2])}return o}
 function drawLive(){if(liveMesh){scene.remove(liveMesh);liveMesh.geometry.dispose();liveMesh.material.dispose();liveMesh=null}if(!liveN)return;const P3=[],CL=[],c=new THREE.Color();
  for(const e of EDG){if(e.tun||!(e.lf||e.lb))continue;const yo=.12+(6-e.c)*.03+.07;
-  const put=(f,off,w,v)=>{c.setHex(liveCol(v));ribbon(off?offPts(e.f,off):e.f,w,P3,null,CL,[c.r,c.g,c.b],yo,null)};
-  if(e.o)put(e.f,0,e.w*.46,e.lf);else{if(e.lf)put(e.f,e.w*.25,e.w*.3,e.lf);if(e.lb)put(e.f,-e.w*.25,e.w*.3,e.lb)}}
+  const put=(f,off,w,v)=>{c.setHex(liveCol(v));ribbon(off?offPl(e.f,off):e.f,w,P3,null,CL,[c.r,c.g,c.b],yo,null)};
+  if(e.o)put(e.f,0,Math.min(3,e.w*.3),e.lf);else{if(e.lf)put(e.f,e.w*.25,Math.min(1.8,e.w*.18),e.lf);if(e.lb)put(e.f,-e.w*.25,Math.min(1.8,e.w*.18),e.lb)}}
  if(!P3.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(P3),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(CL),3));
  liveMesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.58,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));liveMesh.renderOrder=3;liveMesh.frustumCulled=false;liveMesh.visible=$('#flowTint').checked;scene.add(liveMesh)}
 function buildLayerPanel(){const nS=NODE.filter(n=>n.sig).length,cnt=k=>D.p.filter(p=>p[0]===k).length;
  const T=(k,ic,t,n,sub)=>`<label class="tg"><input type="checkbox" data-k="${k}" ${L[k]?'checked':''}><svg viewBox="0 0 24 24">${ic}</svg><span>${t}${sub?`<i>${sub}</i>`:''}</span><small>${n??''}</small></label>`;
- $('#lay').innerHTML=`<div class="sec" style="margin-top:0">Road traffic</div>
+ $('#lay').innerHTML=`<div class="sec" style="margin-top:0">Data sources</div><p class="n" id="observations"></p><p class="n">No position feed for cars, trucks or Metro. Signal phases and roadside sensor readings are unavailable.</p><div class="sec">Road traffic</div>
  <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="traffic-flow"><span>Live traffic flow</span></label>
- <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="flowTint"><span>Traffic colours<i>Show road speeds over the asphalt</i></span></label>
+ <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="flowTint"><span>Traffic colours<i>Estimated flow on mapped main roads only</i></span></label>
  <label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="sensorHints" checked><span>Sensor graphics<i>Illustrative gantries and lane markers</i></span></label>
  <form id="traffic-key" hidden><input name="key" type="password" placeholder="TomTom browser API key" aria-label="TomTom browser API key" autocomplete="off" required><button type="submit">Connect</button></form>
  <p class="n" id="traffic-status" role="status"></p>
  <p class="n" id="traffic-legend" hidden>Green: near free flow · yellow/orange: slow · red: heavy delay or closure</p>
  <div class="sec">Moving</div>${T('traffic','<path d="M5 15l2-6h10l2 6v3H5zM7 18v2M17 18v2"/>','Ambient traffic',CARS.length,'simulated')}${T('metro',ICON.metro,'Metro and monorail',TRAINS.length+' trains','simulated')}
- <div class="sec">Streets</div>${T('signals','<rect x="9" y="3" width="6" height="13" rx="2"/><path d="M12 16v5"/>','Traffic lights',nS)}${T('foot','<path d="M8 21l2-8 3 2v6M10 5a1.5 1.5 0 100-.1M13 8l3 3"/>','Footpaths',D.f.length)}${T('streets','<path d="M4 20L10 4M20 20L14 4M12 8v2M12 14v2"/>','Street names','')}
+ <div class="sec">Streets</div>${T('signals','<rect x="9" y="3" width="6" height="13" rx="2"/><path d="M12 16v5"/>','Traffic lights',nS,'simulated phases')}${T('foot','<path d="M8 21l2-8 3 2v6M10 5a1.5 1.5 0 100-.1M13 8l3 3"/>','Footpaths',D.f.length)}${T('streets','<path d="M4 20L10 4M20 20L14 4M12 8v2M12 14v2"/>','Street names','')}
  <div class="sec">Nature</div>${T('trees','<path d="M12 21v-6M6 13a6 6 0 1112 0z"/>','Trees',D.t.length,(D.meta.trees_real||'')?'':'')}
- <div class="sec">Places</div>${T('pins','<circle cx="12" cy="10" r="3"/><path d="M12 21s-6-5.5-6-10.5a6 6 0 0112 0C18 15.5 12 21 12 21z"/>','Hotels, sights and cafés',D.p.length)}${T('labels','<path d="M4 7h16M4 12h10M4 17h13"/>','Neighbourhoods and landmarks','')}
+ <div class="sec">Places</div>${T('pins','<circle cx="12" cy="10" r="3"/><path d="M12 21s-6-5.5-6-10.5a6 6 0 0112 0C18 15.5 12 21 12 21z"/>','Place pins',D.p.length,'Blue · food and cafés, purple · hotels, red · stations, gold · sights, green · community services')}${T('labels','<path d="M4 7h16M4 12h10M4 17h13"/>','Neighbourhoods and landmarks','')}
  <div class="sec">Buildings</div>${T('shadows','<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>','Sun shadows','')}<p class="n">${BL.length.toLocaleString()} buildings: ${BL.filter(b=>b.src<3).length.toLocaleString()} mapped in the centre, the rest sketched.</p>`;
  $('#lay').onchange=e=>{const k=e.target.dataset.k;if(k){L[k]=e.target.checked;applyL()}}}
 function applyL(){cMesh.visible=L.traffic;closeCars.forEach(m=>m.visible=L.traffic);tMesh.visible=L.metro;signalMesh.visible=sigHead.visible=L.signals;palmM.visible=L.trees;TREEM.forEach(m=>m.visible=L.trees);footMesh.visible=L.foot;sun.castShadow=L.shadows&&sunUp;
@@ -1127,7 +1127,7 @@ $('#go').onclick=()=>$('#intro').hidden=true;$('#ab2').onclick=()=>{$('#intro').
 $('#fh').onclick=()=>{const f=$('#feed');f.classList.toggle('shut');$('#fh').setAttribute('aria-expanded',String(!f.classList.contains('shut')))};$('#feed').classList.add('shut');$('#fh').setAttribute('aria-expanded','false');
 $('#rstop').onclick=()=>{follow=null;$('#ride').hidden=true};
 addEventListener('keydown',e=>{if(e.key==='Escape'){follow=null;$('#ride').hidden=true;closePops('');selectB(-1)}});
-const FEED=[];function post(t,v,hot,at){FEED.unshift({t:at||simNow,txt:t,v,hot});FEED.sort((a,b)=>b.t-a.t);if(FEED.length>40)FEED.pop();drawFeed()}
+const FEED=[];function post(t,v,hot,at){if(!preview&&!t.endsWith(" · live"))return;FEED.unshift({t:at||simNow,txt:t,v,hot});FEED.sort((a,b)=>b.t-a.t);if(FEED.length>40)FEED.pop();drawFeed()}
 const ago=t=>{const m=Math.round((simNow-t)/6e4);return m<1?'now':m<60?m+' min':Math.round(m/60)+' h'};
 function drawFeed(){$('#fl').innerHTML=FEED.map((e,i)=>`<li><button data-i="${i}"><span class="ag">${ago(e.t)}</span><span class="${e.hot?'hot':''}">${esc(e.txt)}</span></button></li>`).join('')}
 $('#fl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const f=FEED[+b.dataset.i];if(f&&f.v)flyTo(f.v,650)};
@@ -1255,7 +1255,7 @@ function stepFountain(t){const h=dH(t),mm=(h%1)*60,show=((h>=18&&h<23)||(h>=13&&
 function stepSignals(t){const S=sigHead.userData.nodes,c=new THREE.Color();S.forEach((n,i)=>{const ph=((t/1000+n.ph)%32)/32;sigHead.setColorAt(i,c.setHex(ph>.9?0xf0b030:(Math.floor((t/1000+n.ph)/32)%2?0xd8402e:0x3fbf5f)))});sigHead.instanceColor.needsUpdate=true}
 function events(t){const post2=(a,b,c)=>post(a,b,c,t);if(liveN&&Date.now()-liveAt<300000&&Math.abs(t-Date.now())<60000){const J=[];for(const e of EDG){if(e.nm<0||e.c>3||e.L<120)continue;const f=Math.min(e.lf||1,e.lb||1);if(f<.45)J.push([f*(1+e.c*.15),e,f])}J.sort((p,q)=>p[0]-q[0]);
   const seen=new Set(FEED.slice(0,6).map(x=>x.txt));for(const[,e,f]of J.slice(0,8)){const msg=`${f<.25?'Heavy':'Slow'} traffic on ${D.names[e.nm]} · live`;if(seen.has(msg))continue;const p=at(e,e.L/2,[]);post2(msg,V3(p[0],p[1],p[2]),f<.25);return}}
- let best=null;for(const[k,q]of lastQ)if(!best||q>best[1])best=[k,q];
+ if(!preview)return;let best=null;for(const[k,q]of lastQ)if(!best||q>best[1])best=[k,q];
  const r=rnd();if(best&&best[1]>4&&r<.5){const e=EDG[best[0]>>1];const p=at(e,e.L/2,[]);const sg=NODE[(best[0]&1)?e.a:e.b].sig;post2(`${sg?'Queue of':'Slow traffic:'} ${best[1]} cars ${sg?'at the lights':'queued'} on ${e.nm>=0?D.names[e.nm]:'a side street'}`,V3(p[0],p[1],p[2]),best[1]>8)}
  else if(r<.75&&!liveN){const e=EDG[(rnd()*EDG.length)|0];if(e.c<=3&&e.nm>=0){e.slow=1;setTimeout(()=>e.slow=0,90000);const p=at(e,e.L/2,[]);post2(`Slow traffic on ${D.names[e.nm]}`,V3(p[0],p[1],p[2]),0)}}
 }
@@ -1263,11 +1263,56 @@ function events(t){const post2=(a,b,c)=>post(a,b,c,t);if(liveN&&Date.now()-liveA
 /* ---------- light & season ---------- */
 const cDay=new THREE.Color(0xc3d1db),cDusk=new THREE.Color(0xe7c3a0),cNight=new THREE.Color(0x151a26),cT=new THREE.Color(),sunDir=new THREE.Vector3();
 const SEA={actual:{fog:null,k:1},spring:{fog:0xd8dcd2,k:1},summer:{fog:0xe2d7c0,k:1.1,near:.6},autumn:{fog:0xd6cfc2,k:.95},sand:{fog:0xc89a62,k:.5,near:.12,far:1.3},rain:{fog:0x9aa2aa,k:.55,near:.35,far:2.2},fog:{fog:0xc8ccce,k:.6,near:.08,far:1.4}};
-function applySeason(){const s=season;U.wet.value=s==='rain'?1:0;particles.visible=s==='rain'||s==='sand';pMat.color.setHex(s==='sand'?0xd9b07a:0xcfd6dd);pMat.opacity=s==='sand'?.35:.45;
+const airports=[['OMDB','DXB',25.253,55.365],['OMDW','DWC',24.897,55.161]];
+let observation=null;
+function effectiveSeason(){return season==='actual'?(observation?.effect||'actual'):season}
+function readAirport(data,station){
+ const ob=data.last_ob,at=Date.parse(ob?.utc_valid),temp=ob?.['airtemp[F]'];
+ if(data.id!==station[0]||!Number.isFinite(temp)||!Number.isFinite(at)||at>Date.now()+60000||Date.now()-at>5400000)return null;
+ const wx=(ob.presentwx||[]).join(' '),kt=ob['windspeed[kt]'];
+ const effect=/RA|DZ/.test(wx)?'rain':/FG|BR/.test(wx)?'fog':/DS|SS|BLSA/.test(wx)?'sand':'actual';
+ return {station,at,effect,temp:Math.round((temp-32)/1.8),wind:Number.isFinite(kt)?Math.round(kt*1.852):null,raw:ob.raw||''}
+}
+function startObservations(){
+ const mode=$('#mode'),reports=new Map();
+ mode.textContent=preview?'Simulation · Exit':'Preview simulation';
+ function link(){const u=new URL(location.href);u.searchParams.delete('view');if(preview)u.searchParams.delete('preview');else u.searchParams.set('preview','1');mode.href=u.href}
+ link();mode.onpointerdown=link;mode.onfocus=link;
+ if(!preview){
+  for(const e of document.querySelectorAll('#lay [data-k="traffic"],#lay [data-k="metro"],#lay [data-k="signals"],#sensorHints')){e.checked=false;e.disabled=true}
+  sensorHints.visible=fMesh.visible=false;$('#flowTint').checked=true;$('#flowTint').onchange();
+  for(const e of document.querySelectorAll('#pw button:not([data-k="actual"]),#pp button,#lsl'))e.disabled=true;
+  $('#pp').previousElementSibling.textContent='Switch to Preview simulation for playback and manual weather.';
+  $('#feed').hidden=true
+ }
+ let checked=false;
+ function select(){
+  let best=null,dist=Infinity;
+  for(const r of reports.values()){
+   const [x,y]=P(r.station[2],r.station[3]),d=Math.hypot(C.target.x-x,C.target.z+y);
+   if(Date.now()-r.at<=5400000&&d<dist){dist=d;best=r}
+  }
+  const change=best!==observation;observation=best;
+  const info=best?best.station[1]+' · '+best.temp+'°C'+(best.wind===null?'':' · Wind '+best.wind+' km/h')+' · '+fT.format(best.at)+' GST':checked?'Airport weather unavailable':'Checking airport weather…';
+  $('#station').textContent=season==='actual'?info:'Weather preview · '+season;
+  $('#station').title=best?.raw||'';
+  $('#observations').textContent=info+(best?' · Airport report via Iowa Environmental Mesonet. Effects approximate conditions at the station. '+best.raw:'');
+  if(change)applySeason();if(season==='actual')$('#pwn').textContent=$('#observations').textContent
+ }
+ async function refresh(){
+  await Promise.allSettled(airports.map(async s=>{
+   const res=await fetch('https://mesonet.agron.iastate.edu/json/current.py?network=AE__ASOS&station='+s[0],{cache:'no-store',signal:AbortSignal.timeout(12000)});
+   if(res.ok){const r=readAirport(await res.json(),s);if(r){reports.set(s[0],r);select()}}
+  }));checked=true;select()
+ }
+ select();refresh();setInterval(refresh,300000);setInterval(()=>{select();link()},3000)
+}
+
+function applySeason(){const s=effectiveSeason();U.wet.value=s==='rain'?1:0;particles.visible=s==='rain'||s==='sand';pMat.color.setHex(s==='sand'?0xd9b07a:0xcfd6dd);pMat.opacity=s==='sand'?.35:.45;
  for(const roundM of TREEM){const c=new THREE.Color();roundM.userData.base.forEach((b,i)=>{if(s==='autumn'){const h=hash(i*7.3);c.setHSL(h<.5?.07+h*.06:.12,.62,.45)}else if(s==='spring')c.setHSL(b[0]+.02,.5,b[2]+.04);else if(s==='summer')c.setHSL(b[0]-.02,.3,b[2]-.02);else c.setHSL(...b);roundM.setColorAt(i,c)});roundM.instanceColor.needsUpdate=true}
- $('#pwn').textContent=s==='actual'?'Actual shows a clear sky: live weather needs a data feed this page does not have.':'A preview of how the city looks; not a forecast.';}
+ $('#pwn').textContent=season==='actual'?$('#observations').textContent:'A preview of how the city looks; not a forecast.';}
 function light(){const t=lightAt||(Date.now()+playOff);const s=sunPos(t,25.19,55.28),alt=s.alt;sunDir.set(Math.cos(alt)*Math.sin(s.az),Math.sin(alt),-Math.cos(alt)*Math.cos(s.az));
- const day=sm(-.05,.22,alt),night=1-sm(-.16,.01,alt),dusk=sm(-.12,.02,alt)*(1-sm(.06,.32,alt)),W=SEA[season];U.night.value=night;
+ const day=sm(-.05,.22,alt),night=1-sm(-.16,.01,alt),dusk=sm(-.12,.02,alt)*(1-sm(.06,.32,alt)),W=SEA[effectiveSeason()];U.night.value=night;
  cT.copy(cNight).lerp(cDay,day);cT.lerp(cDusk,dusk*.7);if(W.fog)cT.lerp(new THREE.Color(W.fog),.75*(1-night*.6));scene.background.copy(cT);scene.fog.color.copy(cT);
  const skyU=atmosphere.material.uniforms;skyU.solar.value.copy(sunDir);
  skyU.glow.value=day*W.k;skyU.zenith.value.setHex(0x080f21).lerp(new THREE.Color(0x3677b0),day).lerp(cT,W.fog?.68:.06);
@@ -1339,7 +1384,7 @@ function localRoad(pose){
 function roadButton(){
  const b=$('#openHwy');
  b.textContent=cityReturn?'↑ Return to aerial view':'Road level ↓';
- b.title='View a road near the map centre · simulated vehicles and equipment';
+ b.title=preview?'Road preview with simulated vehicles':'View the mapped road near the centre';
 }
 $('#openHwy').onclick=()=>{
  C.user();selectB(-1);closePops('');$('#intro').hidden=true;
@@ -1583,12 +1628,12 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
  if(highwayActive)return;C.update(dt);camDist=cam.position.distanceTo(C.target);adapt(ts);
  const targetFov=40+10*(1-sm(65,220,camDist))*(1-sm(12,30,C.pose.tilt));
  if(Math.abs(cam.fov-targetFov)>.02){cam.fov=targetFov;cam.updateProjectionMatrix()}
- if(L.traffic)stepCars(dt,simNow);stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
+ if(L.traffic)stepCars(dt,simNow);if(preview)stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
  if(ts-lastS>500){lastS=ts;if(L.signals)stepSignals(simNow);if(follow)$('#rtx').textContent=follow.info()}
- if(ts-lastL>300){lastL=ts;light();if(ts-jamT>4000){jamT=ts;jamFill()}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;$('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live traffic + simulated':'simulated';$('#cntt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
- for(const f of LD.onFrame)f(dt,simNow,camDist,U.night.value);const W=SEA[season];scene.fog.near=W.near?camDist*W.near:camDist*.61+160;scene.fog.far=W.far?camDist*W.far+300:camDist*3.65+780+2080*sm(80,900,camDist);
- if(particles.visible){const a=pPos,fall=season==='rain'?260:40,len=season==='rain'?7:2;for(let i=0;i<PN;i++){let y=PB[i*3+1]-fall*dt;if(y<0)y+=500;PB[i*3+1]=y;if(season==='sand')PB[i*3]+=dt*60;if(PB[i*3]>800)PB[i*3]-=1600;
-  const x=C.target.x+PB[i*3],z=C.target.z+PB[i*3+2];a[i*6]=x;a[i*6+1]=y;a[i*6+2]=z;a[i*6+3]=x+(season==='sand'?len*3:0);a[i*6+4]=y+len;a[i*6+5]=z}pGeo.attributes.position.needsUpdate=true}
+ if(ts-lastL>300){lastL=ts;light();if(liveN&&Date.now()-liveAt>=300000){applyFlow([]);trafficStatus="Traffic expired";$("#traffic-status").textContent=trafficStatus}if(ts-jamT>4000){jamT=ts;if(preview)jamFill()}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}let mv=0;for(const k of CARS)mv+=k.on?1:0;if(!preview){$('#feed').hidden=!FEED.length;$('#fhs').textContent='TomTom';$('#cntt').textContent=liveN?'TomTom · road flow checked '+fT.format(liveAt)+' GST · no vehicle GPS':'No current road readings · no vehicle GPS';}else $('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live traffic + simulated':'simulated';if(preview)$('#cntt').textContent=`${(mv+TRAINS.length).toLocaleString()} moving · sun computed · ${liveN&&Date.now()-liveAt<300000?'cars follow live TomTom speeds':'street cars simulated'}` + (trafficStatus ? ` · ${trafficStatus}` : '')}
+ for(const f of LD.onFrame)f(dt,simNow,camDist,U.night.value);const W=SEA[effectiveSeason()];scene.fog.near=W.near?camDist*W.near:camDist*.61+160;scene.fog.far=W.far?camDist*W.far+300:camDist*3.65+780+2080*sm(80,900,camDist);
+ if(particles.visible){const a=pPos,fall=effectiveSeason()==='rain'?260:40,len=effectiveSeason()==='rain'?7:2;for(let i=0;i<PN;i++){let y=PB[i*3+1]-fall*dt;if(y<0)y+=500;PB[i*3+1]=y;if(effectiveSeason()==='sand')PB[i*3]+=dt*60;if(PB[i*3]>800)PB[i*3]-=1600;
+  const x=C.target.x+PB[i*3],z=C.target.z+PB[i*3+2];a[i*6]=x;a[i*6+1]=y;a[i*6+2]=z;a[i*6+3]=x+(effectiveSeason()==='sand'?len*3:0);a[i*6+4]=y+len;a[i*6+5]=z}pGeo.attributes.position.needsUpdate=true}
  const Hs=cl(camDist*.8,180,2600),sc=sun.shadow.camera;if(Math.abs(sc.right-Hs)>Hs*.1){sc.left=-Hs;sc.right=Hs;sc.top=Hs;sc.bottom=-Hs;sc.updateProjectionMatrix()}
  sun.target.position.copy(C.target);sun.position.copy(C.target).addScaledVector(sunDir,3000);moon.target.position.copy(C.target);
  atmosphere.position.copy(cam.position);labels();R.render(scene,cam)}
@@ -1609,7 +1654,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  roadButton();
  $('#lsl').value=lsNow();$('#futn').textContent=`${BL.filter(b=>b.k===10).length} buildings and ${D.a.filter(a=>a[0]===8).length} sites in the centre are mapped as under construction; they turn amber.`;
  const h0=location.hash.slice(1);if(h0&&!HV){lastId=h0;goPlace(h0,false)}
- initTraffic();recolor();applyL();light();for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
+ initTraffic();startObservations();recolor();applyL();light();if(preview)for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
  const T=sunTimes(Date.now());post(`Sunrise ${fT.format(T.rise)} · sunset ${fT.format(T.set)}`,null,0,Date.now()-90000);
  started=true;$('#intro').hidden=true;if(new URLSearchParams(location.search).get('view')==='highway')launchHighway();requestAnimationFrame(t=>{last=t;frame(t);$('#load').classList.add('gone');setTimeout(()=>$('#load').remove(),1500);
   if(!HV&&!h0)setTimeout(()=>{if(!C.ptr.size&&!C.fly&&C.goal.dist>OPEN.dist*1.5)C.flyTo(OPEN,3.2)},350);setTimeout(()=>{if(!HV&&!h0&&!highwayActive&&!follow&&$('#bc').hidden&&camDist>900)$('#intro').hidden=false},HV||h0?1800:3900);

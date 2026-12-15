@@ -44,7 +44,7 @@ function createTrafficLayer({THREE, scene, origin, status, onFlow, tilesFrom = 0
     let flow = null;
     try {
       const bitmap = await createImageBitmap(blob);
-      const S = 256, canvas = document.createElement('canvas');
+      const S = 512, canvas = document.createElement('canvas');
       canvas.width = canvas.height = S;
       const ctx = canvas.getContext('2d');
       ctx.drawImage(bitmap, 0, 0, S, S);

@@ -5,7 +5,8 @@ import gzip, json, math, random, re, collections, sys, os, time, urllib.request,
 BOXES = [("centre", (25.168, 55.248, 25.218, 55.308)),
          ("garhoud-airport", (25.228, 55.325, 25.262, 55.385)),
          ("marina", (25.060, 55.122, 25.097, 55.160)),
-         ("deira", (25.255, 55.293, 25.288, 55.335))]
+         ("deira", (25.255, 55.293, 25.288, 55.335)),
+         ("dubai-knowledge-park", (25.094, 55.154, 25.113, 55.176))]
 def query(box):
     S, W, N, E = box; b = f"({S},{W},{N},{E})"
     return ("[out:json][timeout:170];(" + "".join(f + b + ";" for f in [

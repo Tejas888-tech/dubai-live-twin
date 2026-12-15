@@ -223,6 +223,7 @@ window.wideBuild = function (LD) {
   LD.onFrame.push((dt, t, camDist, night) => {
     patch.material.emissiveIntensity = night * .7; seaM.color.setHex(night > .6 ? 0x1f4352 : 0x5f9dba);
     for (const k in LM) if (k !== 'dark' && k !== 'green') LM[k].emissive.setHex(LMC[k]).multiplyScalar(night * .28);
+    if(!LD.preview){boMesh.visible=false;PD.forEach(p=>p.o.visible=false);return}
     wheel.rotation.z += dt * Math.PI * 2 / 2280;
     const ba = boMesh.instanceMatrix.array, bs = cl(camDist / 2500, 1, 4), ts = t / 1000;
     BT.forEach((b, i) => { let x, n, dx, dn; if (b.m === 'x') { const p = ((ts / 80 + b.ph) % 1), u = sm(.1, .9, p < .5 ? p * 2 : 2 - p * 2); x = b.A[0] + (b.B[0] - b.A[0]) * u; n = b.A[1] + (b.B[1] - b.A[1]) * u; dx = (b.B[0] - b.A[0]) * (p < .5 ? 1 : -1); dn = (b.B[1] - b.A[1]) * (p < .5 ? 1 : -1) }
