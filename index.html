@@ -67,7 +67,7 @@ body.night #lab .nb{color:#d8d2c6;text-shadow:0 0 5px #000}
 .hud{position:fixed;z-index:5}
 .tl{left:22px;top:16px;pointer-events:none;text-shadow:0 1px 10px rgba(0,0,0,.5)}
 .tl::before{content:"";position:absolute;inset:-40px -110px -40px -60px;background:radial-gradient(closest-side,rgba(18,20,24,.42),rgba(18,20,24,0));z-index:-1}
-.tl h1{margin:0;font:500 29px/1.05 Newsreader,serif;letter-spacing:.06em;color:#fff}
+.cityTitle{display:flex;align-items:center;gap:10px}#refreshNow{pointer-events:auto;display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border:1px solid #82dbcd80;border-radius:9px;color:#affeeb;background:#102532ed;font:600 12px system-ui}#refreshNow span{font:18px/1 system-ui}#refreshNow:disabled{opacity:.75;cursor:wait}#refreshNow:hover{border-color:#affeeb}#refreshResult{margin:4px 0;padding:5px 8px;background:#102532ed;color:white;font-size:12px;border-radius:6px;width:fit-content;max-width:90vw}#station{max-width:90vw}@media(max-width:365px){.cityTitle h1{font-size:20px!important}.cityTitle{gap:5px}#refreshNow{padding:6px}}.tl h1{margin:0;font:500 29px/1.05 Newsreader,serif;letter-spacing:.06em;color:#fff}
 .tl .ck{margin-top:7px;font-size:13px;color:#fff}.tl .ck b{font-weight:600;margin-right:6px}.tl .sb{font-size:12.5px;color:#f2eee7;margin-top:1px}
 #bar{right:16px;top:14px;display:flex;gap:2px;padding:5px;border-radius:12px;background:rgba(22,25,30,.9);backdrop-filter:blur(10px)}
 #bar button{width:36px;height:34px;border-radius:8px;display:grid;place-items:center;color:#d6d3cd}
@@ -95,7 +95,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:#b9b6b0}.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}
 </style>
 <div id="lab"></div>
-<header class="hud tl"><h1>LIVING DUBAI</h1><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><button id="roadNow" disabled>Checking road traffic…</button><button id="gpsOpen" aria-controls="gpsPanel" aria-expanded="false">Vehicle GPS</button> <a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
+<header class="hud tl"><div class="cityTitle"><h1>LIVING DUBAI</h1><button id="refreshNow" disabled title="Check traffic and airport weather"><span aria-hidden="true">↻</span> Refresh</button></div><div id="refreshResult" role="status" hidden></div><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><button id="roadNow" disabled>Checking road traffic…</button><button id="gpsOpen" aria-controls="gpsPanel" aria-expanded="false">Vehicle GPS</button> <a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
 <nav class="hud" id="bar" aria-label="Map tools">
  <button data-p="p-search" aria-label="Search" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
  <button data-p="p-layers" aria-label="Layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/></svg></button>
@@ -115,7 +115,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
  <h3>Neighbourhoods</h3><div class="chips" id="pn"></div></div>
 <div class="pop" id="p-light" hidden>
  <h3>Light <button id="lreal">Real time</button></h3><input type="range" id="lsl" min="0" max="1439" step="1" aria-label="Time of day for the light"><p class="n">Preview: lighting only. This does not change observation times.</p>
- <h3>Season &amp; weather preview</h3><div class="chips" id="pw"></div><p class="n" id="pwn">Checking weather…</p>
+ <h3>Airport weather</h3><div class="chips" id="pw"></div><p class="n" id="pwn">Checking weather…</p>
  <h3>Playback</h3><p class="n" style="margin:0 0 6px">Simulated traffic re-runs for the moment you choose.</p><div class="chips" id="pp"></div>
  <h3>The ground</h3><select id="gsel"><option value="map">Map colours</option><option value="plain">Plain sand</option><option value="sat">Survey (no land use)</option></select><p class="n">Land use, parks, water and parking as mapped.</p>
  <h3>The city to come</h3><label class="tg" style="grid-template-columns:30px 1fr"><input type="checkbox" id="future"><span>Show buildings and sites under construction</span></label><p class="n" id="futn"></p></div>
@@ -186,7 +186,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 <div id="hwTips">Drag to look around · Scroll to zoom</div></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="wide.js?v=dkp1"></script>
-<script src="traffic.js?v=dkp1"></script>
+<script src="traffic.js?v=refresh10"></script>
 <script>
 {
 const $=s=>document.querySelector(s),D2R=Math.PI/180,lmsg=$('#lmsg'),lbar=document.querySelectorAll('#load .ink');
@@ -1124,7 +1124,7 @@ $('#tback').onclick=()=>{lightAt=null;playOff=0;$('#lsl').value=lsNow();chipRow(
 const lsNow=()=>Math.floor((dH(Date.now()+playOff))*60);
 $('#lsl').addEventListener('input',e=>{lightAt=dayStart(Date.now())+(+e.target.value)*6e4;toast('Previewing light at '+fT.format(lightAt))});
 $('#lreal').onclick=()=>{lightAt=null;$('#lsl').value=lsNow();if(!playOff)toast('')};
-chipRow($('#pw'),[['actual','Airport weather'],['spring','Spring'],['summer','Summer'],['autumn','Autumn'],['sand','Sandstorm'],['rain','Rain'],['fog','Fog']],'actual',k=>{season=k;applySeason()});
+$('#pw').hidden=true;
 const PLAY=[['0','Live'],['-1800000','30 min ago'],['-7200000','2 h ago'],['-43200000','12 h ago'],['start','Start of day']];
 function setPlay(k){playOff=k==='start'?dayStart(Date.now())-Date.now()+6*36e5:+k;if(playOff)toast('Replaying '+fT.format(Date.now()+playOff)+' · simulated');else toast(lightAt?'Previewing light at '+fT.format(lightAt):'')}
 chipRow($('#pp'),PLAY,'0',setPlay);
@@ -1498,11 +1498,12 @@ let observation=null;
 function effectiveSeason(){return season==='actual'?(observation?.effect||'actual'):season}
 function readAirport(data,station){
  const ob=data.last_ob,at=Date.parse(ob?.utc_valid),temp=ob?.['airtemp[F]'];
- if(data.id!==station[0]||!Number.isFinite(temp)||!Number.isFinite(at)||at>Date.now()+60000||Date.now()-at>5400000)return null;
+ if(data.id!==station[0]||!Number.isFinite(temp)||!Number.isFinite(at)||at>Date.now()+60000||Date.now()-at>3600000)return null;
  const wx=(ob.presentwx||[]).join(' '),kt=ob['windspeed[kt]'];
  const effect=/RA|DZ/.test(wx)?'rain':/FG|BR/.test(wx)?'fog':/DS|SS|BLSA/.test(wx)?'sand':'actual';
  return {station,at,effect,temp:Math.round((temp-32)/1.8),wind:Number.isFinite(kt)?Math.round(kt*1.852):null,raw:ob.raw||''}
 }
+const dubaiClock=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Dubai',hour:'numeric',minute:'2-digit',second:'2-digit'});
 function startObservations(){
  const mode=$('#mode'),reports=new Map();
  mode.textContent=preview?'Simulated vehicles · Exit':'Show simulated vehicles';
@@ -1513,7 +1514,7 @@ function startObservations(){
   for(const e of document.querySelectorAll('#lay [data-k="traffic"],#lay [data-k="metro"],#lay [data-k="signals"],#sensorHints')){e.checked=false;e.disabled=true}
   sensorHints.visible=fMesh.visible=false;$('#flowTint').checked=true;$('#flowTint').onchange();
   for(const e of document.querySelectorAll('#pw button:not([data-k="actual"]),#pp button,#lsl'))e.disabled=true;
-  $('#pp').previousElementSibling.textContent='Select Show simulated vehicles for playback and manual weather.';
+  $('#pp').previousElementSibling.textContent='Select Show simulated vehicles for playback.';
   $('#feed').hidden=true
  }
  let checked=false;
@@ -1521,22 +1522,49 @@ function startObservations(){
   let best=null,dist=Infinity;
   for(const r of reports.values()){
    const [x,y]=P(r.station[2],r.station[3]),d=Math.hypot(C.target.x-x,C.target.z+y);
-   if(Date.now()-r.at<=5400000&&d<dist){dist=d;best=r}
+   if(Date.now()-r.at<=3600000&&d<dist){dist=d;best=r}
   }
-  const change=best!==observation;observation=best;
-  const info=best?best.station[1]+' · '+best.temp+'°C'+(best.wind===null?'':' · Wind '+best.wind+' km/h')+' · '+fT.format(best.at)+' GST':checked?'Airport weather unavailable':'Checking airport weather…';
-  $('#station').textContent=season==='actual'?info:'Weather preview · '+season;
+  const change=best?.effect!==observation?.effect;observation=best;
+  const info=best?best.station[1]+' · '+best.temp+'°C'+(best.wind===null?'':' · Wind '+best.wind+' km/h')+' · Observed '+fT.format(best.at)+' ('+Math.max(0,Math.floor((Date.now()-best.at)/60000))+' min ago)':checked?'Airport weather unavailable':'Checking airport weather…';
+  if($('#station').textContent!==info)$('#station').textContent=info;
   $('#station').title=best?.raw||'';
   $('#observations').textContent=info+(best?' · Airport report via Iowa Environmental Mesonet. Effects approximate conditions at the station. '+best.raw:'');
   if(change)applySeason();if(season==='actual')$('#pwn').textContent=$('#observations').textContent
  }
- async function refresh(){
-  await Promise.allSettled(airports.map(async s=>{
+ let pending=null;
+ async function fetchWeather(){
+  const readings=await Promise.allSettled(airports.map(async s=>{
    const res=await fetch('https://mesonet.agron.iastate.edu/json/current.py?network=AE__ASOS&station='+s[0],{cache:'no-store',signal:AbortSignal.timeout(12000)});
-   if(res.ok){const r=readAirport(await res.json(),s);if(r){reports.set(s[0],r);select()}}
-  }));checked=true;select()
+   if(res.ok){const r=readAirport(await res.json(),s);if(r&&r.at>=(reports.get(s[0])?.at??0)){reports.set(s[0],r);select();return r}}
+  }));checked=true;select();return !!observation&&readings.some(item=>item.value===observation)
  }
- select();refresh();setInterval(refresh,300000);setInterval(()=>{select();link()},3000)
+ function refresh(){
+  if(!pending)pending=fetchWeather().finally(()=>{pending=null});
+  return pending
+ }
+ const button=$('#refreshNow'),message=$('#refreshResult');
+ let clearMessage;
+ button.disabled=false;
+ button.onclick=async()=>{
+  if(button.disabled)return;
+  clearTimeout(clearMessage);button.disabled=true;button.setAttribute('aria-busy','true');
+  message.hidden=false;message.textContent='Checking latest readings…';
+  try{
+   const [weather,roads]=await Promise.allSettled([refresh(),liveTraffic.update(C.target,C.pose.dist,true)]);
+   showRoad();
+   const traffic=!$('#traffic-flow').checked?'Traffic off':!roads.value?'Traffic incomplete':liveN?'Traffic checked':'No road reading';
+   message.textContent=traffic+' · '+(weather.value?'Weather checked':'Weather check unavailable')+' · '+dubaiClock.format(Date.now());
+  }finally{
+   button.disabled=false;button.removeAttribute('aria-busy');clearMessage=setTimeout(()=>message.hidden=true,6000)
+  }
+ };
+ select();refresh();
+ setInterval(()=>{if(!document.hidden)refresh()},60000);
+ setInterval(()=>{if(!document.hidden){select();link()}},3000);
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){select();refresh();light();liveTraffic.update(C.target,C.pose.dist)}
+ })
+
 }
 
 function applySeason(){const s=effectiveSeason();U.wet.value=s==='rain'?1:0;particles.visible=s==='rain'||s==='sand';pMat.color.setHex(s==='sand'?0xd9b07a:0xcfd6dd);pMat.opacity=s==='sand'?.35:.45;
@@ -1549,7 +1577,7 @@ function light(){const t=lightAt||(Date.now()+playOff);const s=sunPos(t,25.19,55
  skyU.glow.value=day*W.k;skyU.zenith.value.setHex(0x080f21).lerp(new THREE.Color(0x3677b0),day).lerp(cT,W.fog?.68:.06);
  sun.intensity=.71*sm(-.02,.12,alt)*W.k;sun.color.setHSL(.09,.55+.4*dusk,.84+.08*day);hemi.intensity=(.24+.31*day)*(W.k<1?.9:1);hemi.color.copy(cT).lerp(new THREE.Color(0xf0f2f2),.5);hemi.groundColor.setHex(night>.5?0x2d2a35:0xc2bcb0);
  moon.intensity=.28*night;bkMat.emissive.setRGB(.1*night,.14*night,.2*night);const up=alt>-.01;if(up!==sunUp){sunUp=up;applyL()}document.body.classList.toggle('night',night>.55);
- const T=sunTimes(t),now=Date.now()+playOff;$('#tm').textContent=fT.format(now);$('#dt').textContent=fD.format(now);
+ const now=Date.now(),T=sunTimes(now);$('#tm').textContent=dubaiClock.format(now)+' GST';$('#dt').textContent=fD.format(now);
  const sa=sunPos(now,25.19,55.28).alt;$('#wx').textContent=(sa>0?`Sun ${Math.round(sa/D2R)}° · sets ${fT.format(T.set)}`:`Sun down · rises ${fT.format(now<T.rise?T.rise:T.rise+864e5)}`)+' · UTC+4'}
 
 /* ---------- labels per frame ---------- */

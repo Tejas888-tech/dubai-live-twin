@@ -70,7 +70,7 @@ function createTrafficLayer({THREE, scene, origin, status, onFlow, tilesFrom = 0
     return mesh;
   }
 
-  async function update(target, distance) {
+  async function update(target, distance, force = false) {
     /* close up, the app paints the live colours on its own roads; TomTom's flat picture is only shown from far away */
     group.visible = distance >= tilesFrom;
     if (!enabled || !key || document.hidden) return;
@@ -86,7 +86,7 @@ function createTrafficLayer({THREE, scene, origin, status, onFlow, tilesFrom = 0
     const x = Math.floor((longitude + 180) / 360 * size);
     const y = Math.floor((1 - Math.asinh(Math.tan(latitude * Math.PI / 180)) / Math.PI) / 2 * size);
     const request = `${zoom}/${x}/${y}`;
-    if (request === lastRequest && Date.now() < refreshAt) return;
+    if (!force && request === lastRequest && Date.now() < refreshAt) return;
     lastRequest = request;
     refreshAt = Date.now() + 120000;
     const current = ++generation;
@@ -110,6 +110,7 @@ function createTrafficLayer({THREE, scene, origin, status, onFlow, tilesFrom = 0
     status(meshes.length === tiles.length ? 'Live road flow · TomTom'
       : meshes.length ? 'Some traffic tiles unavailable · TomTom'
       : 'Traffic unavailable · check your TomTom key or connection');
+    return meshes.length === tiles.length && meshes.every(mesh => mesh.userData.flow);
   }
 
   return {configure, update};
