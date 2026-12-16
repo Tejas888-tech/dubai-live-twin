@@ -95,7 +95,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:#b9b6b0}.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}
 </style>
 <div id="lab"></div>
-<header class="hud tl"><div class="cityTitle"><h1>LIVING DUBAI</h1><button id="refreshNow" disabled title="Check traffic and airport weather"><span aria-hidden="true">↻</span> Refresh</button></div><div id="refreshResult" role="status" hidden></div><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><button id="roadNow" disabled>Checking road traffic…</button><button id="gpsOpen" aria-controls="gpsPanel" aria-expanded="false">Vehicle GPS</button> <a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
+<header class="hud tl"><div class="cityTitle"><h1>LIVING DUBAI</h1><button id="refreshNow" disabled title="Check traffic and airport weather"><span aria-hidden="true">↻</span> Refresh</button></div><div id="refreshResult" role="status" hidden></div><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><button id="roadNow" disabled>Checking road traffic…</button><button disabled id="transitOpen" aria-expanded="false" aria-controls="depart">Bus &amp; Metro ↗</button><button id="gpsOpen" aria-controls="gpsPanel" aria-expanded="false">Vehicle GPS</button> <a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
 <nav class="hud" id="bar" aria-label="Map tools">
  <button data-p="p-search" aria-label="Search" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
  <button data-p="p-layers" aria-label="Layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/></svg></button>
@@ -106,6 +106,31 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
  <button data-p="p-about" id="info" aria-label="About" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.4"/></svg></button>
 </nav>
 
+<style>
+#transitOpen{pointer-events:auto;display:block;margin:6px 0;background:#a3ecda;color:#092c31;font:700 12px system-ui;padding:8px 12px;border-radius:9px}
+#depart{width:min(356px,calc(100vw - 16px));background:#101f29f7;color:#f1f7fa;font:13px/1.45 system-ui;box-shadow:0 10px 44px #0005}
+#depart header,#depart .pair{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#depart strong{font-size:19px}#depart small{color:#bed1da;font-size:12px}
+#depart button,#depart select,#depart a{font:600 13px system-ui;border-radius:8px;color:#a4f2dd;background:#233943;padding:10px;text-decoration:none}
+#depart select{display:block;width:100%;margin:7px 0;color:white;border:1px solid #54717d}
+#depart article{padding:11px 0;border-bottom:1px solid #ffffff20}
+#depart b{color:#ffe2ad}#depart a{display:inline-block;margin-top:8px}
+#depart .tabs{display:flex;gap:6px;margin:13px 0}#depart .tabs button{flex:1}
+#depart button[aria-pressed=true]{background:#a3ecda;color:#092c31}
+#depart p{margin:10px 0;color:#c6d9e2;font:13px/1.45 system-ui}
+#depart [hidden]{display:none}
+</style>
+<section class="pop" id="depart" aria-label="Public transport" hidden>
+<header><strong>Bus &amp; Metro</strong><button id="departClose" aria-label="Close departures">✕</button></header>
+<small id="gstNow"></small>
+<div class="tabs"><button id="railTab" aria-pressed="true">Metro</button><button id="busTab" aria-pressed="false">Bus</button></div>
+<div id="railPick"><label for="stationPick">Metro station</label><select id="stationPick"></select>
+<div class="pair"><button id="nearRail">Nearest to map centre</button><button id="toRail">View in 3D</button></div></div>
+<div id="serviceTimes"></div>
+<p>For the next train or other buses, open RTA, choose <b>Departures</b> and enter the stop name or ID. Delays and special schedules may apply.</p>
+<a target="_blank" rel="noopener" href="https://www.rta.ae/wps/portal/rta/ae/public-transport/journeyplanner#departures">RTA departure board ↗</a>
+<a target="_blank" rel="noopener" id="timeSource">Timetable ↗</a>
+</section>
 <div class="pop" id="p-search" hidden><input class="srch" id="q" type="search" placeholder="A place, street, building or event" autocomplete="off"><p class="n" id="qh">Burj Khalifa, Al Khail Road, a hotel, a metro station</p><ul class="lst" id="qr"></ul></div>
 <div class="pop" id="gpsPanel" hidden><h3>My vehicle <button id="gpsClose">Close</button></h3><p class="n">Use a phone in this vehicle. Choose the icon, allow location, then select Show on map. Only this device appears. No citywide vehicle feed is connected.</p><select id="gpsType" aria-label="My vehicle type"><option value="0">Car</option><option value="1">SUV</option><option value="2">Truck</option></select><p id="gpsNote" role="status">Device GPS off</p><div class="chips"><button id="gpsToggle" class="on">Start device GPS</button><button id="gpsFocus" disabled>Show on map</button></div><p class="n">The app displays fixes locally. TomTom receives map tile requests for the area you view. GPS stops when the page is hidden. Set up while parked.</p></div>
 <div class="pop" id="p-layers" hidden><div id="lay"></div></div>
@@ -1116,7 +1141,134 @@ const PB=new Float32Array(PN*3);for(let i=0;i<PN;i++){PB[i*3]=(Math.random()-.5)
 
 /* ---------- UI ---------- */
 const pops=[...document.querySelectorAll('.pop')];
-function closePops(ex){$("#gpsOpen").setAttribute("aria-expanded","false");pops.forEach(p=>{if(p.id!==ex)p.hidden=true});document.querySelectorAll('#bar [data-p]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.p===ex&&!$('#'+ex).hidden)))}
+// Published RTA regular timetable. Minutes after midnight, including next-day service.
+// Mon–Thu, Fri, Sat, Sun. Interchanges have separate entries for each line.
+const railTable={
+R76:{"name":"Expo 2020","lines":{"Centrepoint":[[300,1364],[300,1428],[300,1364],[480,1368]]}},
+R74:{"name":"Dubai Investment Park","lines":{"Centrepoint":[[306,1370],[306,1434],[306,1370],[485,1373]],"Expo 2020":[[317,1439],[317,1503],[317,1439],[506,1442]]}},
+R73:{"name":"Jumeirah Golf Estates","lines":{"Centrepoint":[[308,1372],[308,1436],[308,1372],[488,1376]],"Expo 2020":[[314,1436],[314,1500],[314,1436],[504,1440]]}},
+R72:{"name":"Al Furjan","lines":{"Centrepoint":[[300,1375],[300,1439],[300,1375],[482,1378]],"Expo 2020":[[312,1434],[312,1498],[312,1434],[501,1437]]}},
+R71:{"name":"Discovery Gardens","lines":{"Centrepoint":[[301,1377],[301,1441],[301,1377],[484,1380]],"Expo 2020":[[310,1432],[310,1496],[310,1432],[499,1435]]}},
+R70:{"name":"The Gardens","lines":{"Centrepoint":[[303,1379],[303,1443],[303,1379],[486,1382]],"Expo 2020":[[308,1430],[308,1494],[308,1430],[497,1433]]}},
+R42:{"name":"Life Pharmacy","lines":{"Centrepoint":[[300,1372],[300,1428],[300,1372],[480,1368]]}},
+R41:{"name":"Danube","lines":{"Centrepoint":[[304,1376],[304,1432],[304,1376],[483,1371]],"Life Pharmacy":[[312,1441],[312,1497],[312,1441],[500,1436]]}},
+R40:{"name":"Energy","lines":{"Centrepoint":[[307,1379],[307,1435],[307,1379],[487,1375]],"Life Pharmacy":[[308,1437],[308,1493],[308,1437],[496,1432]]}},
+R39:{"name":"Ibn Battuta","lines":{"Centrepoint":[[311,1383],[311,1439],[311,1383],[491,1379]],"Life Pharmacy":[[305,1433],[305,1489],[305,1433],[493,1429]]}},
+R38:{"name":"National Paints","lines":{"Centrepoint":[[306,1386],[306,1446],[306,1386],[489,1385]],"Expo 2020":[[305,1427],[305,1491],[305,1427],[494,1430]],"Life Pharmacy":[[302,1431],[302,1487],[302,1431],[490,1426]]}},
+R37:{"name":"DMCC","lines":{"Centrepoint":[[300,1389],[300,1449],[300,1389],[484,1388]],"Expo 2020":[[302,1424],[302,1488],[302,1424],[492,1428]],"Life Pharmacy":[[300,1428],[300,1484],[300,1428],[488,1424]]}},
+R36:{"name":"SOBHA REALTY","lines":{"Centrepoint":[[302,1391],[302,1451],[302,1391],[482,1390]],"Expo 2020":[[300,1422],[300,1486],[300,1422],[489,1425]],"Life Pharmacy":[[311,1426],[311,1482],[311,1426],[493,1421]]}},
+R35:{"name":"Al Fardan Exchange","lines":{"Centrepoint":[[304,1393],[304,1453],[304,1393],[484,1392]],"Expo 2020":[[313,1420],[313,1484],[313,1420],[495,1423]],"Life Pharmacy":[[309,1424],[309,1480],[309,1424],[491,1419]]}},
+R34:{"name":"Dubai Internet City","lines":{"Centrepoint":[[307,1396],[307,1456],[307,1396],[483,1395]],"Expo 2020":[[311,1417],[311,1481],[311,1417],[492,1420]],"Life Pharmacy":[[306,1421],[306,1477],[306,1421],[488,1416]]}},
+R33:{"name":"InsuranceMarket","lines":{"Centrepoint":[[310,1399],[310,1459],[310,1399],[486,1398]],"Expo 2020":[[308,1414],[308,1478],[308,1414],[489,1417]],"Life Pharmacy":[[304,1418],[304,1474],[304,1418],[493,1413]]}},
+R32:{"name":"Mall of the Emirates","lines":{"Centrepoint":[[312,1401],[312,1461],[312,1401],[489,1401]],"Expo 2020":[[306,1412],[306,1476],[306,1412],[487,1415]],"Life Pharmacy":[[301,1416],[301,1472],[301,1416],[491,1411]]}},
+R31:{"name":"equiti","lines":{"Centrepoint":[[300,1403],[300,1463],[300,1403],[482,1402]],"Expo 2020":[[304,1410],[304,1474],[304,1410],[485,1413]],"Life Pharmacy":[[300,1414],[300,1470],[300,1414],[489,1409]]}},
+R29:{"name":"Garmin","lines":{"Centrepoint":[[304,1407],[304,1467],[304,1407],[487,1407]],"Expo 2020":[[300,1406],[300,1470],[300,1406],[489,1409]],"Life Pharmacy":[[311,1410],[311,1466],[311,1410],[485,1405]]}},
+R26:{"name":"Business Bay","lines":{"Centrepoint":[[309,1412],[309,1472],[309,1412],[484,1412]],"Expo 2020":[[309,1401],[309,1465],[309,1401],[484,1404]],"Life Pharmacy":[[306,1405],[306,1461],[306,1405],[480,1400]]}},
+R25:{"name":"Burj Khalifa / Dubai Mall","lines":{"Centrepoint":[[311,1415],[311,1475],[311,1415],[486,1414]],"Expo 2020":[[307,1398],[307,1462],[307,1398],[482,1402]],"Life Pharmacy":[[304,1402],[304,1458],[304,1402],[486,1398]]}},
+R24:{"name":"Financial Centre","lines":{"Centrepoint":[[313,1417],[313,1477],[313,1417],[488,1416]],"Expo 2020":[[305,1396],[305,1460],[305,1396],[480,1400]],"Life Pharmacy":[[301,1400],[301,1456],[301,1400],[484,1396]]}},
+R23:{"name":"Emirates Towers","lines":{"Centrepoint":[[300,1418],[300,1478],[300,1418],[482,1418]],"Expo 2020":[[303,1394],[303,1458],[303,1394],[486,1398]],"Life Pharmacy":[[300,1398],[300,1454],[300,1398],[482,1394]]}},
+R22:{"name":"World Trade Centre","lines":{"Centrepoint":[[302,1421],[302,1481],[302,1421],[484,1420]],"Expo 2020":[[301,1393],[301,1457],[301,1393],[484,1396]],"Life Pharmacy":[[312,1397],[312,1453],[312,1397],[480,1392]]}},
+R21:{"name":"max","lines":{"Centrepoint":[[304,1423],[304,1483],[304,1423],[486,1422]],"Expo 2020":[[312,1390],[312,1454],[312,1390],[482,1394]],"Life Pharmacy":[[309,1394],[309,1450],[309,1394],[486,1390]]}},
+R20:{"name":"ADCB","lines":{"Centrepoint":[[306,1425],[306,1485],[306,1425],[488,1424]],"Expo 2020":[[310,1388],[310,1452],[310,1388],[480,1392]],"Life Pharmacy":[[307,1392],[307,1448],[307,1392],[484,1388]]}},
+R19:{"name":"BurJuman","lines":{"Centrepoint":[[309,1428],[309,1488],[309,1428],[487,1427]],"Expo 2020":[[308,1386],[308,1450],[308,1386],[485,1389]],"Life Pharmacy":[[305,1390],[305,1446],[305,1390],[481,1385]]}},
+R18:{"name":"Union","lines":{"Centrepoint":[[312,1431],[312,1491],[312,1431],[490,1430]],"Expo 2020":[[305,1383],[305,1447],[305,1383],[482,1386]],"Life Pharmacy":[[302,1387],[302,1443],[302,1387],[486,1382]]}},
+R17:{"name":"Al Rigga","lines":{"Centrepoint":[[300,1433],[300,1493],[300,1433],[492,1432]],"Expo 2020":[[302,1381],[302,1445],[302,1381],[488,1384]],"Life Pharmacy":[[300,1385],[300,1441],[300,1385],[484,1380]]}},
+R16:{"name":"City Centre Deira","lines":{"Centrepoint":[[302,1435],[302,1495],[302,1435],[494,1434]],"Expo 2020":[[300,1378],[300,1442],[300,1378],[486,1382]],"Life Pharmacy":[[312,1382],[312,1438],[312,1382],[490,1378]]}},
+R15:{"name":"Al Garhoud","lines":{"Centrepoint":[[304,1437],[304,1497],[304,1437],[497,1437]],"Expo 2020":[[312,1376],[312,1440],[312,1376],[491,1379]],"Life Pharmacy":[[310,1380],[310,1436],[310,1380],[487,1375]]}},
+R14:{"name":"Airport Terminal 1","lines":{"Centrepoint":[[306,1440],[306,1500],[306,1440],[499,1439]],"Expo 2020":[[310,1374],[310,1438],[310,1374],[489,1377]],"Life Pharmacy":[[307,1378],[307,1434],[307,1378],[485,1373]]}},
+R13:{"name":"Airport Terminal 3","lines":{"Centrepoint":[[308,1442],[308,1502],[308,1442],[501,1441]],"Expo 2020":[[308,1372],[308,1436],[308,1372],[487,1375]],"Life Pharmacy":[[305,1376],[305,1432],[305,1376],[483,1371]]}},
+R12:{"name":"Emirates","lines":{"Centrepoint":[[310,1443],[310,1503],[310,1443],[503,1443]],"Expo 2020":[[306,1370],[306,1434],[306,1370],[485,1373]],"Life Pharmacy":[[304,1374],[304,1430],[304,1374],[481,1369]]}},
+R11:{"name":"centrepoint","lines":{"Expo 2020":[[302,1366],[302,1430],[302,1366],[481,1369]],"Life Pharmacy":[[300,1370],[300,1426],[300,1370],[485,1365]]}},
+G11:{"name":"e&","lines":{"Creek":[[301,1403],[301,1463],[301,1403],[481,1402]]}},
+G12:{"name":"Al Qusais","lines":{"Creek":[[304,1406],[304,1466],[304,1406],[484,1405]],"e&":[[320,1442],[320,1502],[320,1441],[500,1440]]}},
+G13:{"name":"Dubai Airport Free Zone","lines":{"Creek":[[306,1408],[306,1468],[306,1408],[486,1407]],"e&":[[318,1440],[318,1499],[318,1438],[498,1437]]}},
+G14:{"name":"Al Nahda","lines":{"Creek":[[308,1410],[308,1469],[308,1409],[488,1409]],"e&":[[316,1438],[316,1498],[316,1437],[496,1436]]}},
+G15:{"name":"Stadium","lines":{"Creek":[[300,1412],[300,1471],[300,1411],[480,1411]],"e&":[[314,1436],[314,1496],[314,1435],[494,1434]]}},
+G16:{"name":"Al Qiyadah","lines":{"Creek":[[302,1414],[302,1473],[302,1413],[482,1413]],"e&":[[312,1434],[312,1494],[312,1433],[492,1432]]}},
+G17:{"name":"Abu Hail","lines":{"Creek":[[303,1415],[303,1475],[303,1415],[483,1414]],"e&":[[311,1433],[311,1492],[311,1431],[491,1430]]}},
+G18:{"name":"Abu Baker Al Siddique","lines":{"Creek":[[305,1417],[305,1477],[305,1417],[480,1416]],"e&":[[309,1431],[309,1490],[309,1429],[489,1428]]}},
+G19:{"name":"Salah Al Din","lines":{"Creek":[[307,1419],[307,1479],[307,1419],[482,1418]],"e&":[[307,1429],[307,1488],[307,1427],[487,1426]]}},
+G20:{"name":"Union","lines":{"Creek":[[300,1422],[300,1481],[300,1421],[480,1421]],"e&":[[305,1427],[305,1486],[305,1425],[485,1424]]}},
+G21:{"name":"Baniyas Square","lines":{"Creek":[[302,1424],[302,1483],[302,1423],[482,1423]],"e&":[[312,1424],[312,1484],[312,1423],[492,1422]]}},
+G22:{"name":"Gold Souq","lines":{"Creek":[[304,1426],[304,1485],[304,1425],[484,1425]],"e&":[[310,1422],[310,1482],[310,1421],[490,1420]]}},
+G23:{"name":"Al Ras","lines":{"Creek":[[306,1428],[306,1487],[306,1427],[486,1427]],"e&":[[308,1420],[308,1480],[308,1419],[488,1418]]}},
+G24:{"name":"Al Ghubaiba","lines":{"Creek":[[307,1429],[307,1489],[307,1429],[487,1428]],"e&":[[307,1419],[307,1478],[307,1417],[487,1416]]}},
+G25:{"name":"Sharaf DG","lines":{"Creek":[[310,1432],[310,1491],[310,1431],[490,1431]],"e&":[[304,1416],[304,1476],[304,1415],[484,1414]]}},
+G26:{"name":"BurJuman","lines":{"Creek":[[302,1434],[302,1493],[302,1433],[482,1433]],"e&":[[303,1415],[303,1474],[303,1413],[483,1412]]}},
+G27:{"name":"Oud Metha","lines":{"Creek":[[304,1436],[304,1496],[304,1436],[484,1435]],"e&":[[310,1412],[310,1471],[310,1410],[490,1409]]}},
+G28:{"name":"Dubai Healthcare City","lines":{"Creek":[[307,1439],[307,1499],[307,1439],[487,1438]],"e&":[[307,1409],[307,1469],[307,1408],[487,1407]]}},
+G29:{"name":"Al Jadaf","lines":{"Creek":[[309,1441],[309,1501],[309,1441],[489,1440]],"e&":[[305,1407],[305,1467],[305,1406],[485,1405]]}},
+G30:{"name":"Creek","lines":{"e&":[[303,1405],[303,1465],[303,1404],[483,1403]]}}
+};
+function dubaiService(ms){
+ const local=new Date(ms+14400000),minute=local.getUTCHours()*60+local.getUTCMinutes();
+ const offset=minute<180?1:0,day=(local.getUTCDay()+7-offset)%7;
+ return {minute,serviceMinute:minute+1440*offset,day,column:[3,0,0,0,0,1,2][day],offset}
+}
+function busNext(now,last,interval){
+ const first=420,next=first+Math.max(0,Math.ceil((now-first)/interval))*interval;
+ return next>last?1440+first:next
+}
+function transitClock(m){return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function transitWait(m){return m===0?'this minute':m<60?'in '+m+' min':'in '+Math.floor(m/60)+' h '+m%60+' min'}
+function startDepartures(){
+ const panel=$('#depart'),pick=$('#stationPick'),open=$('#transitOpen'),ids=Object.keys(railTable);
+ const key=n=>n.toLowerCase().replace(/ metro station$/,'').replace('deira city centre','city centre deira').replace(/[^a-z0-9]/g,'');
+ const pins=LABS.filter(o=>o.extra?.k==='metro'),mapped=new Map();
+ for(const id of ids){
+  const pin=pins.find(o=>key(o.extra.n)===key(railTable[id].name));
+  if(pin)mapped.set(id,pin)
+ }
+ for(const id of ids.sort((a,b)=>railTable[a].name.localeCompare(railTable[b].name))){
+  pick.add(new Option(railTable[id].name+' · '+id+' · '+(id[0]==='R'?'Red':'Green'),id))
+ }
+ let rail=true;
+ function nearest(){
+  let best=Infinity;pick.value='R25';
+  for(const [id,o] of mapped){const d=Math.hypot(o.v.x-C.target.x,o.v.z-C.target.z);if(d<best){best=d;pick.value=id}}
+ }
+ function draw(){
+  if(panel.hidden)return;
+  const {minute,serviceMinute:t,day,column,offset}=dubaiService(Date.now());
+  $('#gstNow').textContent=transitClock(minute)+' Dubai · Regular timetable · No live predictions';
+  $('#toRail').hidden=!mapped.has(pick.value);
+  let html='';
+  if(rail){
+   const name=railTable[pick.value].name;
+   html='<p>'+['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][day]+' service'+(offset?' · previous evening':'')+' · First and last trains only. Intermediate departures are unavailable.</p>';
+   for(const [dest,days] of Object.entries(railTable[pick.value].lines)){
+    const [first,last]=days[column];
+    const nextFirst=days[[3,0,0,0,0,1,2][(day+1)%7]][0];
+    const status=t<=first?'First train '+transitWait(first-t):t>last?'Next first train '+(offset?'today ':'tomorrow ')+transitClock(nextFirst):t===last?'Last train scheduled this minute':'Next train time unavailable';
+    const journey='https://www.google.com/maps/dir/?api=1&travelmode=transit&origin='+encodeURIComponent(name+' Metro Station, Dubai')+'&destination='+encodeURIComponent(dest+' Metro Station, Dubai');
+    html+='<article><b>To '+esc(dest)+'</b><div class="pair"><span>First '+transitClock(first)+'</span><span>Last '+transitClock(last)+(last>=1440?' (+1 day)':'')+'</span></div><small>'+status+'</small><br><a href="'+esc(journey)+'" target="_blank" rel="noopener">Check next trip in Maps ↗</a></article>'
+   }
+   html+='<p>RTA stop name · '+esc(name)+' Metro Station</p>'
+  }else{
+   html='<p>Next scheduled departures from two origin stops. Times follow RTA’s published intervals.</p>';
+   for(const [route,from,to,last,step] of [['H02','Dubai Mall Bus Station','Hatta Bus Station',1140,120],['H04','Hatta Bus Station','Hatta circular',1260,30]]){
+    const next=busNext(minute,last,step);
+    html+='<article><b>'+route+' · '+to+'</b><div>From '+from+'</div><div class="pair"><strong>'+(next>=1440?'Tomorrow ':'')+transitClock(next)+'</strong><span>'+transitWait(next-minute)+'</span></div><small>Daily 07:00–'+transitClock(last)+' · Every '+step+' min</small></article>'
+   }
+  }
+  $('#serviceTimes').innerHTML=html;
+  $('#timeSource').href=rail?'https://www.rta.ae/links/rail/rta-metro-tram-timings.pdf':'https://www.rta.ae/wps/portal/rta/ae/public-transport/timetable#BusStations'
+ }
+ function tab(r){
+  rail=r;$('#railPick').hidden=!r;$('#railTab').setAttribute('aria-pressed',String(r));$('#busTab').setAttribute('aria-pressed',String(!r));draw()
+ }
+ function show(){closePops('depart');panel.hidden=false;open.setAttribute('aria-expanded','true');$('#intro').hidden=true;draw()}
+ open.onclick=()=>{if(!panel.hidden)return closePops('');nearest();show()};
+ $('#departClose').onclick=()=>{closePops('');open.focus()};
+ $('#railTab').onclick=()=>tab(true);$('#busTab').onclick=()=>tab(false);
+ $('#nearRail').onclick=()=>{nearest();draw()};pick.onchange=draw;
+ $('#toRail').onclick=()=>{const p=mapped.get(pick.value);if(p){closePops('');flyTo(p.v,380);showPin(p)}};
+ LD.stationBoard=o=>{for(const [id,p] of mapped)if(p===o){pick.value=id;tab(true);show();return true}return false};
+ setInterval(draw,10000);document.addEventListener('visibilitychange',draw);$('#refreshNow').addEventListener('click',draw);
+ open.disabled=false
+}
+
+function closePops(ex){$("#transitOpen").setAttribute("aria-expanded","false");$("#gpsOpen").setAttribute("aria-expanded","false");pops.forEach(p=>{if(p.id!==ex)p.hidden=true});document.querySelectorAll('#bar [data-p]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.p===ex&&!$('#'+ex).hidden)))}
 document.querySelectorAll('#bar [data-p]').forEach(b=>b.addEventListener('click',()=>{const p=$('#'+b.dataset.p);p.hidden=!p.hidden;closePops(b.dataset.p);if(!p.hidden&&b.dataset.p==='p-search')$('#q').focus()}));
 const chipRow=(el,items,cur,fn)=>{el.innerHTML=items.map(([k,t])=>`<button data-k="${esc(k)}" class="${k===cur?'on':''}">${esc(t)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.k)}};
 function toast(t){if(t){$('#ttx').textContent=t;$('#toast').hidden=false;$('#intro').hidden=true}else $('#toast').hidden=true}
@@ -1358,7 +1510,7 @@ let lastId='';addEventListener('hashchange',()=>{const id=location.hash.slice(1)
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2(),tv=new THREE.Vector3(),tv2=new THREE.Vector3();let pdn=null;
 R.domElement.addEventListener('pointerdown',e=>{pdn=[e.clientX,e.clientY];closePops('')});
 R.domElement.addEventListener('pointerup',e=>{if(!pdn||Math.hypot(e.clientX-pdn[0],e.clientY-pdn[1])>5)return;pick(e.clientX,e.clientY)});
-lab.addEventListener('click',e=>{const p=e.target.closest('.pin');if(!p)return;const o=LABS.find(l=>l.e===p);if(o)flyTo(o.v,380),showPin(o)});
+lab.addEventListener('click',e=>{const p=e.target.closest('.pin');if(!p)return;const o=LABS.find(l=>l.e===p);if(o){flyTo(o.v,380);if(!LD.stationBoard?.(o))showPin(o)}});
 function showPin(o){$('#bca').textContent=PNAME[o.extra.k]||'Place';$('#bct').textContent=o.extra.n;$('#bcd').innerHTML='';$('#bcr').textContent='A mapped place.';$('#bc').hidden=false}
 function pick(cx,cy){let best=null,bd=20*20;const t=(x,y,z,f)=>{tv.set(x,y,z).project(cam);if(tv.z>1)return;const sx=(tv.x+1)/2*innerWidth,sy=(1-tv.y)/2*innerHeight,d=(sx-cx)**2+(sy-cy)**2;if(d<bd){bd=d;best=f}};
  if(L.traffic)CARS.forEach((k,i)=>{if(k.on)t(CP[i*3],CP[i*3+1],CP[i*3+2],{get:()=>tv2.set(CP[i*3],CP[i*3+1],CP[i*3+2]),info:()=>`Following a car on ${EDG[k.e].nm>=0?D.names[EDG[k.e].nm]:'a side street'} · ${Math.round(k.cv*3.6)} km/h${k.stop?' · waiting at the lights':''}`})});
@@ -2019,7 +2171,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  say('Laying out the streets',.4);await tick();buildAreas();buildRoads();buildStreets();
  say('Raising '+D.b.length.toLocaleString()+' buildings',.6);await tick();prepareCampus();buildBuildings();buildCampus();
  say('Planting the trees',.8);await tick();buildTrees();detailMotorways();buildRail();buildCars();buildFountain();
- say('Naming the streets',.92);await tick();buildLabels();buildPlaces();buildLayerPanel();viewList();drawSaved();applySeason();
+ say('Naming the streets',.92);await tick();buildLabels();startDepartures();buildPlaces();buildLayerPanel();viewList();drawSaved();applySeason();
  const bk=P(25.1955,55.2745);OPEN={x:bk[0]+150,z:-bk[1]+250,dist:2300,az:322,tilt:34};const hv=/^#(-?[\d.]+),(-?[\d.]+),([\d.]+),(-?[\d.]+),([\d.]+)$/.exec(location.hash);HV=!!hv;C.snap(hv?{x:+hv[1],z:+hv[2],dist:+hv[3],az:+hv[4],tilt:+hv[5]}:{...OPEN,dist:OPEN.dist*1.7,az:OPEN.az-28,tilt:OPEN.tilt+9});
  if(C.goal.tilt<14&&C.goal.dist<130){
   cityReturn={pose:{...OPEN},y:0};
