@@ -985,7 +985,7 @@ function cityBody(parts,t){
    }
   }
   for(const k of [-1,1])part(white,0,t?.76:.552,k>0?(t?6.41:2.335):(t?-6.66:-2.34),.46,.136,.05)
- 
+
 }
 function makeCloseCar(type){
  const parts=[],paint=0xffffff,glass=0x162635,trim=0x24282b,alloy=0xbac2c6;
@@ -1068,7 +1068,7 @@ function buildCars(){const nb=(D.meta&&D.meta.boxes||[0]).length,n=Math.round((L
    const count=Math.ceil((end-start)/((LOW?86:62)+hash(lane+i)*24));
    for(let j=0;j<count&&slot<n*.26;j++){
     const s=start+(end-start)*(j+hash(i*9+lane*2.7))/count;
-    Object.assign(CARS[slot++],{e:i,dir:1,s,lane,v:e.v,sv:1.05-.042*lane,stream:{start,end}})
+    Object.assign(CARS[slot++],{e:i,dir:1,s,lane,v:e.v,sv:1.05-.042*lane})
    }
   }
  }
@@ -1081,7 +1081,7 @@ function buildCars(){const nb=(D.meta&&D.meta.boxes||[0]).length,n=Math.round((L
  const m=inj(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.19,roughness:.28}),'varying float vLx;varying vec3 vLamp;','vLx=position.x;vLamp=color;','varying float vLx;varying vec3 vLamp;',
   'totalEmissiveRadiance+=uNight*(step(2.235,vLx)*step(.8,vLamp.b)*step(vLamp.b,.94)*vec3(1.,.92,.75)*1.8+step(vLx,-2.25)*step(vLamp.g,.17)*step(.6,vLamp.r)*vec3(1.,.1,.06)*1.6);');
  cMesh=inst(g,m,CARS.length,false);cMesh.castShadow=true;const pal=[0xf1f1ef,0xf1f1ef,0xf1f1ef,0xdcdddd,0xb9bdc1,0x8a9096,0x2a2e33,0x1f2b3a,0x2f4a3a,0x9b2b2b,0xe9d27a,0xe4d7b8,0x3f5f7f];const c=new THREE.Color();
- CARS.forEach((k,i)=>cMesh.setColorAt(i,c.setHex(pal[(rnd()*pal.length)|0])));cMesh.instanceColor.needsUpdate=true;scene.add(cMesh);for(let i=0;i<3;i++)closeCars.push(makeCloseCar(i))}
+ CARS.forEach((k,i)=>cMesh.setColorAt(i,c.setHex((i%7===0||i%13===4)&&EDG[k.e].c<=3?(i%2?0xe13f3c:0xe8ebee):pal[(rnd()*pal.length)|0])));cMesh.instanceColor.needsUpdate=true;scene.add(cMesh);for(let i=0;i<3;i++)closeCars.push(makeCloseCar(i))}
 
 /* ---------- places ---------- */
 const VIEWS=[['Dubai Knowledge Park · DKP',25.1032,55.1632,1550,'dubai-knowledge-park'],['Middlesex University · DKP',25.10315,55.16385,480,'mdx-dubai'],['MDX · Block 15',25.103,55.165,40,'mdx-15'],['MDX · Block 16',25.103,55.164,40,'mdx-16'],['MDX · Block 17',25.103,55.164,40,'mdx-17'],['MDX · Covered walkway',25.103,55.164,40,'mdx-walk'],["DXB · Terminal 2 · SyncTwin view",25.266094,55.356946,920,"dxb-camera-0"],["DXB · Terminal 1 · SyncTwin view",25.248318,55.352228,920,"dxb-camera-1"],["DXB · Terminal 3 · Concourse B · SyncTwin view",25.2465,55.360782,920,"dxb-camera-2"],['Burj Khalifa',25.1972,55.2744,1100,'burj-khalifa'],['The Dubai Mall',25.1985,55.2796,700,'dubai-mall'],['Dubai Fountain',25.1952,55.2760,520,'dubai-fountain'],['Dubai Opera',25.1956,55.2716,520,'dubai-opera'],['Emirates Towers',25.2175,55.2826,900,'emirates-towers'],['Sheikh Zayed Road',25.2050,55.2720,1500,'sheikh-zayed-road'],['Business Bay Bay Avenue',25.1855,55.2700,900,'bay-avenue'],['Dubai Water Canal',25.1880,55.2620,1300,'dubai-water-canal'],['Whole area',25.1930,55.2780,4200,'whole-area']];
@@ -1279,19 +1279,7 @@ function applyFlow(T){roadReadings=[];if(!preview){FEED.length=0;drawFeed()}for(
   for(let k=0;k<n;k++){at(e,(k+.5)/n*e.L,o);const rx=o[4],ry=-o[3];/* right of travel a→b */
    if(e.o){const v=flowAt(T,o[0],-o[1],Math.max(R,e.w*.42));if(v>=0)A.push(v)}else{const off=e.w*.25;const v1=flowAt(T,o[0]+rx*off,-(o[1]+ry*off),R),v2=flowAt(T,o[0]-rx*off,-(o[1]-ry*off),R);if(v1>=0)A.push(v1);if(v2>=0)B.push(v2)}}
   if(A.length>=Math.ceil(n*.6)){e.lf=Math.max(.08,med(A));liveN++}if(B.length>=Math.ceil(n*.6)){e.lb=Math.max(.08,med(B));liveN++}else if(e.o)e.lb=e.lf}
- roadReadings=EDG.filter(e=>e.lf||e.lb);liveAt=Date.now();drawLive();if(preview)jamFill()}
-
-/* live density: where TomTom reports slow or stuck traffic, fill that road and direction with queued cars
-   (bumper to bumper on red, gaps on orange and yellow), taking cars from roads with no live data */
-let jamT=0;
-function jamFill(){if(!liveN||Date.now()-liveAt>300000||!CARS.length)return;const cnt=new Map(),donors=[];
- for(const k of CARS){if(!k.on)continue;const e=EDG[k.e],f=k.dir>0?e.lf:e.lb,key=k.e*2+(k.dir>0?0:1);cnt.set(key,(cnt.get(key)||0)+1);if(!f&&!k.stream&&Math.hypot(CP[k.id*3]-C.target.x,CP[k.id*3+2]-C.target.z)>650)donors.push(k)}
- for(let i=donors.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[donors[i],donors[j]]=[donors[j],donors[i]]}
- const need=[];for(let i=0;i<EDG.length;i++){const e=EDG[i];if(e.tun||e.c>4||e.L<25)continue;for(const dir of e.o?[1]:[1,-1]){const f=dir>0?e.lf:e.lb;if(!f||f>=.7)continue;
-  const nl=e.o?e.l:Math.max(1,Math.floor(e.l/2)),sp=f<.3?7.2:f<.5?13:26,tgt=Math.min(140,Math.floor((e.L-4)/sp)*nl),have=cnt.get(i*2+(dir>0?0:1))||0;if(tgt>have)need.push([f,i,dir,tgt-have,sp,nl,have])}}
- need.sort((p,q)=>p[0]-q[0]);let moved=0;const MAX=Math.round(CARS.length*.15);
- for(const[,i,dir,d,sp,nl,have]of need){const e=EDG[i];for(let j=0;j<d;j++){if(moved>=MAX)return;const k=donors.pop();if(!k)return;
-  const row=Math.floor((have+j)/nl);k.e=i;k.dir=dir;k.lane=(have+j)%nl;k.v=e.v;k.s=have?Math.max(0,Math.min(e.L*.25,18)-sp*Math.floor(j/nl)):Math.max(0,e.L-4-sp*row);moved++}}}
+ roadReadings=EDG.filter(e=>e.lf||e.lb);liveAt=Date.now();drawLive()}
 
 /* paint the live speed on the roads themselves: one strip per direction of travel, on the road surface (bridges included) */
 let liveMesh=null;const LIVEC=[[.15,0x7a1616],[.3,0xd23a2e],[.5,0xee7d22],[.7,0xf2c230],[9,0x2fa84f]];
@@ -1399,7 +1387,7 @@ function populateRoads(act){
  const key=(i,dir,lane)=>i*32+(dir>0?0:16)+lane;
  for(let i=0;i<act;i++){
   const k=CARS[i],e=EDG[k.e];at(e,k.dir>0?k.s:e.L-k.s,p);
-  if(Math.hypot(p[0]-x,p[1]+z)>1650&&!k.stream&&!(k.dir>0?e.lf:e.lb)){spare.push(k);continue}
+  if(Math.hypot(p[0]-x,p[1]+z)>1650&&(!trafficStarted||!inView(p[0],p[2],-p[1]))&&!(k.dir>0?e.lf:e.lb)){spare.push(k);continue}
   const id=key(k.e,k.dir,k.lane);if(!slots.has(id))slots.set(id,[]);slots.get(id).push(k.s)
  }
  const candidates=[];
@@ -1429,47 +1417,169 @@ function populateRoads(act){
      if(occupied.some(q=>Math.abs(q-s)<spacing*.65))continue;
      at(e,dir>0?s:e.L-s,p);
      const dx=p[0]-x,dz=-p[1]-z;
-     if(!entering&&(Math.hypot(dx,dz)<245||dx*p[3]*dir-dz*p[4]*dir>0))continue;
-     const k=spare.pop();Object.assign(k,{e:i,dir,s,lane,v:e.v,stop:false,prevRoad:-1,sv:.95+.12*hash(i+lane)});
+     if(trafficStarted&&inView(p[0],p[2],-p[1]))continue;
+     if(!entering&&(Math.hypot(dx,dz)<100||dx*p[3]*dir-dz*p[4]*dir>0))continue;
+     const k=spare.pop();Object.assign(k,{e:i,dir,s,lane,v:e.v,stop:false,placed:false,next:null,sv:.95+.12*hash(i+lane)});
      occupied.push(s);budget--
     }
    }
   }
  }
 }
-function stepCars(dt,t){const h=dH(t),act=Math.round(CARS.length*rush(h)),a=cMesh.instanceMatrix.array,sc=cl(camDist/1800,1,1.45);for(const mesh of closeCars)mesh.count=0;populateRoads(act);
- const groups=new Map();for(let i=0;i<CARS.length;i++){const k=CARS[i];k.on=i<act;if(!k.on)continue;const key=(k.e*2+(k.dir>0?0:1))*8+Math.min(7,k.lane);let g=groups.get(key);if(!g)groups.set(key,g=[]);g.push(k)}
- lastQ=new Map();
- for(const[key,g]of groups){g.sort((x,y)=>y.s-x.s);const ek=key>>3,e=EDG[ek>>1],dir=ek&1?-1:1,end=dir>0?e.b:e.a,n=NODE[end],nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));
-  let limit=Infinity,red=false;if(n.sig){const p=at(e,dir>0?e.L-1:1,o5);red=!sigGreen(n,o5[3]*dir,o5[4]*dir,t);if(red)limit=e.L-8}
-  let q=0;const lim0=limit;for(const k of g){const tgt=k.v*k.sv*(1-.6*e.slow)*((dir>0?e.lf:e.lb)||1);const want=k.s+tgt*dt;const lm=(limit===lim0&&k.s>e.L-9)?Infinity:limit;const s=Math.min(want,lm);k.stop=s<want-.01;k.cv=k.stop?0:tgt;if(k.stop&&red&&k.s>e.L-8-6.8*(q+1)-2)q++;else if(!k.stream&&k.stop&&nl>1&&!(red&&k.s>e.L-60)&&rnd()<dt*.8)k.lane=(k.lane+1+Math.floor(rnd()*(nl-1)))%nl;k.s=Math.max(k.s,Math.min(s,k.s+tgt*dt));limit=k.s-(e.c<=3?11.4:6.8)}
-  if(q>2&&q>(lastQ.get(ek)||0))lastQ.set(ek,q)}
- for(let i=0;i<CARS.length;i++){const k=CARS[i];if(!k.on){wM(a,i,0,-500,0,1,0,0,0,0);continue}let e=EDG[k.e];
-  if(k.stream&&k.s>=k.stream.end){
-   // Keep cars on their through routes if the user follows them or explores elsewhere.
-   if(!follow&&(camDist>1100||Math.hypot(C.target.x-172,C.target.z-1499)<160))k.s=k.stream.start+k.s-k.stream.end;
-   else k.stream=null
+// Logical lanes reserve space before entering the next road. The rendered pose
+// follows the path at a bounded speed, including when lane widths change.
+const laneKey=(i,d,l)=>i*128+(d>0?0:64)+l;
+const lanesFor=e=>e.o?e.l:Math.max(1,e.l>>1);
+const carGap=8.4;
+let trafficStarted=false,motionTime=0;
+function inView(x,y,z){
+ const m=cam.matrixWorld?.elements;
+ if(!m)return true;
+ x-=cam.position.x;y-=cam.position.y;z-=cam.position.z;
+ const depth=-(x*m[8]+y*m[9]+z*m[10]),half=Math.max(0,depth)*Math.tan(cam.fov*Math.PI/360);
+ return depth>-65&&Math.abs(x*m[0]+y*m[1]+z*m[2])<half*cam.aspect+70&&Math.abs(x*m[4]+y*m[5]+z*m[6])<half+70
+}
+function routeAhead(k,e,node){
+ const p=at(e,k.dir>0?e.L:0,[]),q=[];
+ let next=null,best=-Infinity;
+ for(const [i,dir] of node.out){
+  const road=EDG[i];if(i===k.e||road.tun||road.L<.5)continue;
+  at(road,dir>0?0:road.L,q);
+  const dot=cl((p[3]*q[3]+p[4]*q[4])*dir*k.dir,-1,1);
+  if(dot<-.85)continue;
+  const score=dot*3+(road.nm===e.nm&&e.nm>=0?1.15:0)-Math.abs(road.c-e.c)*.35+rnd()*1.2;
+  if(score<=best)continue;
+  best=score;
+  const lane=Math.min(lanesFor(road)-1,k.lane);
+  next={i,dir,lane,key:laneKey(i,dir,lane),dot}
+ }
+ return next
+}
+function stepCars(dt,t){
+ const act=Math.round(CARS.length*rush(dH(t))),a=cMesh.instanceMatrix.array,sc=cl(camDist/1800,1,1.16);
+ dt=Math.min(dt,.1);
+ motionTime+=dt*1000;
+ for(const mesh of closeCars)mesh.count=0;
+ populateRoads(act);
+ const groups=new Map(),tails=new Map(),detail=[[],[],[]];
+ for(let i=0;i<CARS.length;i++){
+  const k=CARS[i];
+  if(i>=act&&(!trafficStarted||!k.on||(!follow&&!inView(k.x,k.y,-k.n)))){k.on=false;k.placed=false;continue}
+  if(!k.placed&&trafficStarted){
+   const e=EDG[k.e];at(e,k.dir>0?k.s:e.L-k.s,o5);
+   if(inView(o5[0],o5[2],-o5[1])){k.on=false;continue}
   }
-  if(k.s>=e.L){const end=k.dir>0?e.b:e.a;const outs=NODE[end].out.filter(o=>!(o[0]===k.e&&o[1]===-k.dir)&&!EDG[o[0]].tun||NODE[end].out.length===1);
-   const opts=outs.length?outs:NODE[end].out;let best=opts[0],tw=0;for(const o of opts){const w=[6,4,5,4,3,2,.5][EDG[o[0]].c];tw+=w;if(rnd()*tw<w)best=o}
-   if(!best){respawnCar(k);continue}k.s-=e.L;k.e=best[0];k.dir=best[1];e=EDG[k.e];const nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));k.lane=Math.min(k.lane,nl-1);k.v=e.v}
-  const s=k.dir>0?k.s:e.L-k.s;at(e,cl(s,0,e.L),o5);const dx=o5[3]*k.dir,dy=o5[4]*k.dir,nl=e.o?e.l:Math.max(1,Math.floor(e.l/2));
-  const laneWidth=e.w/Math.max(e.l,1);
-  const newOff=e.o?(k.lane+.5-e.l*.5)*laneWidth:e.l===1?0:(k.lane+.5+(e.l%2)*.5)*laneWidth;
-  if(k.prevRoad!==k.e){k.offset=newOff;k.prevRoad=k.e}
-  k.offset+=cl(newOff-k.offset,-dt*2.5,dt*2.5);const off=k.offset;const x=o5[0]+dy*off,y=o5[1]-dx*off,z=o5[2]+.12+(6-e.c)*.03;
+  k.on=true;
+  const key=laneKey(k.e,k.dir,k.lane);
+  let group=groups.get(key);if(!group)groups.set(key,group=[]);group.push(k)
+ }
+ for(const [key,g] of groups){
+  g.sort((a,b)=>b.s-a.s);
+  let back=Infinity;
+  for(const k of g)if(k.placed)back=Math.min(back,k.s);
+  for(const k of g)if(!k.placed){
+   const e=EDG[k.e];
+   if(k.s<3||k.s>e.L-3||g.some(v=>v.placed&&Math.abs(k.s-v.s)<carGap)){
+    k.on=false;respawnCar(k);continue
+   }
+   k.placed=true;k.cv=e.v*k.sv*((k.dir>0?e.lf:e.lb)||1);k.next=null;k.x=undefined;
+   if(k.truck===undefined)k.truck=(k.id%7===0||k.id%13===4)&&e.c<=3&&e.w/e.l>=3.1;
+   back=Math.min(back,k.s)
+  }
+  tails.set(key,back)
+ }
+ lastQ.clear();
+ for(const g of groups.values()){
+  let front=null;
+  for(const k of g){
+   if(!k.on)continue;
+   const e=EDG[k.e],dir=k.dir,node=NODE[dir>0?e.b:e.a],left=e.L-k.s;
+   let target=e.v*k.sv*((dir>0?e.lf:e.lb)||1)*(1-.6*e.slow);
+   let room=Infinity;
+   if(front){
+    room=Math.max(0,front.s-k.s-carGap);
+    target=Math.min(target,Math.sqrt(front.cv*front.cv+6*room),room/1.12+front.cv*.42)
+   }
+   if(left<Math.max(75,k.cv*k.cv/6+12)){
+    if(!k.next)k.next=routeAhead(k,e,node);
+    const to=k.next;
+    if(node.sig&&left>=4.99){
+     const p=at(e,dir>0?e.L:0,o5);
+     if(!sigGreen(node,p[3]*dir,p[4]*dir,t))room=Math.min(room,Math.max(0,left-5))
+    }
+    if(to){
+     const road=EDG[to.i],back=tails.get(to.key)??Infinity;
+     const exitSpeed=Math.min(road.v*k.sv*((to.dir>0?road.lf:road.lb)||1),to.dot<.45?5:to.dot<.85?9:30);
+     target=Math.min(target,Math.sqrt(exitSpeed*exitSpeed+5*Math.max(0,left-5)));
+     if(back<carGap+2)room=Math.min(room,Math.max(0,left+back-carGap));
+     if(node.busyUntil>motionTime&&node.incoming!==k.e)room=Math.min(room,Math.max(0,left-4))
+    }else{
+     room=Math.min(room,Math.max(0,left-3));
+     if(left<4&&k.x!==undefined&&!follow&&!inView(k.x,k.y,-k.n)){
+      respawnCar(k);k.on=k.placed=false;continue
+     }
+    }
+   }
+   if(!front&&Number.isFinite(room))target=Math.min(target,Math.sqrt(6*room),room*1.6);
+   const speed=Math.max(0,k.cv+cl(target-k.cv,-4.8*dt,(k.truck?1.5:2.6)*dt));
+   const ds=Math.min(speed*dt,room);
+   k.cv=dt>0?ds/dt:speed;k.stop=k.cv<.35;
+   if(k.stop&&node.sig){const key=k.e*2+(dir>0?0:1);lastQ.set(key,(lastQ.get(key)||0)+1)}
+   k.s+=ds;
+   // Keep the leader's old-road coordinate for followers crossing this frame.
+   front={s:k.s,cv:k.cv};
+   if(k.s>=e.L&&k.next){
+    const to=k.next;
+    node.incoming=k.e;node.busyUntil=motionTime+Math.min(1700,9500/Math.max(4,k.cv));
+    k.s-=e.L;k.e=to.i;k.dir=to.dir;k.lane=to.lane;k.next=null;k.v=EDG[k.e].v;
+    tails.set(to.key,k.s)
+   }
+  }
+ }
+ trafficStarted=true;
+ // Allocate the detailed models to the nearest visible cars first. Retaining
+ // incumbent cars near the cutoff avoids switching meshes every other frame.
+ for(const k of CARS)if(k.on&&k.x!==undefined){
+  const distance=(k.x-cam.position.x)**2+(k.y-cam.position.y)**2+(k.n+cam.position.z)**2;
+  const radius=(LOW?440:800)*(k.detail?1.08:1);
+  if(distance<radius*radius&&inView(k.x,k.y,-k.n)){
+   k.priority=distance*(k.detail?.74:1);
+   detail[k.truck?2:k.id%3===1?1:0].push(k)
+  }
+  k.detail=false
+ }
+ for(const list of detail){
+  if(list.length>nearCarLimit)list.sort((a,b)=>a.priority-b.priority);
+  for(let j=0;j<Math.min(list.length,nearCarLimit);j++)list[j].detail=true
+ }
+ for(let i=0;i<CARS.length;i++){
+  const k=CARS[i];if(!k.on){wM(a,i,0,-500,0,1,0,0,0,0);continue}
+  const e=EDG[k.e],s=k.dir>0?k.s:e.L-k.s;
+  at(e,cl(s,0,e.L),o5);
+  const ux=o5[3]*k.dir,uy=o5[4]*k.dir,laneWidth=e.w/e.l;
+  const off=e.o?(k.lane+.5-e.l*.5)*laneWidth:e.l===1?0:(k.lane+.5+(e.l%2)*.5)*laneWidth;
+  const gx=o5[0]+uy*off,gn=o5[1]-ux*off,gz=o5[2]+.12+(6-e.c)*.03;
+  if(k.x===undefined){k.x=gx;k.n=gn;k.y=gz;k.dx=ux;k.dy=uy}
+  const ax=gx-k.x,an=gn-k.n,d=Math.hypot(ax,an);
+  const amount=Math.min(1,(k.cv+Math.min(3,d*1.7))*dt/Math.max(.0001,d));
+  k.x+=ax*amount;k.n+=an*amount;k.y+=cl(gz-k.y,-dt*4,dt*4);
+  if(d>.005){
+   const dot=k.dx*ax+k.dy*an,cross=k.dx*an-k.dy*ax;
+   const maxTurn=dt*cl(k.cv*.24,.65,2.6);
+   const turn=cl(Math.atan2(cross,dot),-maxTurn,maxTurn),c=Math.cos(turn),sn=Math.sin(turn);
+   const old=k.dx;k.dx=old*c-k.dy*sn;k.dy=old*sn+k.dy*c
+  }
+  const x=k.x,y=k.n,z=k.y,dx=k.dx,dy=k.dy;
+
   CP[i*3]=x;CP[i*3+1]=z+1;CP[i*3+2]=-y;
-  const range2=(x-cam.position.x)**2+(z-cam.position.y)**2+(y+cam.position.z)**2;
-  const near=!e.tun&&range2<(LOW?440:800)**2;
-  const heavy=(i%7===0||i%13===4)&&e.c<=3&&laneWidth>=3.1;
-  const mesh=near&&closeCars[heavy?2:i%3===1?1:0];
-  if(mesh&&mesh.count<nearCarLimit*(range2<230*230?1:.64)){
+  const heavy=k.truck,mesh=k.detail&&closeCars[heavy?2:i%3===1?1:0];
+  if(mesh&&mesh.count<nearCarLimit){
    const j=mesh.count++,arr=mesh.instanceMatrix.array,slope=cl(o5[5]*k.dir,-.35,.35),cos=1/Math.hypot(1,slope),sin=slope*cos;
    wM(arr,j,x,z,-y,dx,dy,cos,1,1);arr[j*16+1]=sin;arr[j*16+4]=-dx*sin;arr[j*16+5]=cos;arr[j*16+6]=dy*sin;
-   if(heavy)mesh.instanceColor.array.set(i%2?[.81,.055,.045]:[.84,.86,.88],j*3);
-   else mesh.instanceColor.array.set(cMesh.instanceColor.array.subarray(i*3,i*3+3),j*3);
+
+   mesh.instanceColor.array.set(cMesh.instanceColor.array.subarray(i*3,i*3+3),j*3);
    wM(a,i,0,-500,0,1,0,0,0,0);
-  }else wM(a,i,x,e.tun?-500:z,-y,dx,dy,sc,sc,sc)}
+  }else wM(a,i,x,e.tun?-500:z,-y,dx,dy,heavy?1.28:sc,heavy?1.85:sc,heavy?1.15:sc)}
  for(const mesh of closeCars){mesh.userData.pad.count=mesh.count;if(mesh.count){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true}}
  cMesh.instanceMatrix.needsUpdate=true}
 const STA=[];
@@ -1889,7 +1999,7 @@ function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.1,(ts-last)/1
  if(Math.abs(cam.fov-targetFov)>.02){cam.fov=targetFov;cam.updateProjectionMatrix()}
  if(L.traffic)stepCars(dt,simNow);if(preview)stepFountain(simNow);if(L.metro)stepTrains(dt,simNow);
  if(ts-lastS>500){lastS=ts;if(L.signals)stepSignals(simNow);if(follow)$('#rtx').textContent=follow.info()}
- if(ts-lastL>300){lastL=ts;light();if(liveN&&Date.now()-liveAt>=300000){applyFlow([]);trafficStatus="Traffic expired";$("#traffic-status").textContent=trafficStatus}if(ts-jamT>4000){jamT=ts;if(preview)jamFill()}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}if(!preview){$('#feed').hidden=!FEED.length;$('#fhs').textContent='Road conditions';$('#cntt').textContent=liveN?'Road flow checked '+fT.format(liveAt)+' GST':'No current road readings';if(!preview)$('#cntt').textContent+=gpsFix?' · this device GPS':' · no vehicle feed';}else $('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live roads · simulated vehicles':'simulated vehicles';if(preview){
+ if(ts-lastL>300){lastL=ts;light();if(liveN&&Date.now()-liveAt>=300000){applyFlow([]);trafficStatus="Traffic expired";$("#traffic-status").textContent=trafficStatus}if(ts-lastEv>22000){lastEv=ts;events(simNow);drawFeed()}if(!preview){$('#feed').hidden=!FEED.length;$('#fhs').textContent='Road conditions';$('#cntt').textContent=liveN?'Road flow checked '+fT.format(liveAt)+' GST':'No current road readings';if(!preview)$('#cntt').textContent+=gpsFix?' · this device GPS':' · no vehicle feed';}else $('#fhs').textContent=liveN&&Date.now()-liveAt<300000?'live roads · simulated vehicles':'simulated vehicles';if(preview){
   let moving=L.metro?TRAINS.length:0;
   if(L.traffic)for(const k of CARS)if(k.on)moving++;
   const flow=liveN?'Road flow checked '+fT.format(liveAt)+' GST':'No current road readings';
@@ -1918,7 +2028,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  roadButton();
  $('#lsl').value=lsNow();$('#futn').textContent=`${BL.filter(b=>b.k===10).length} buildings and ${D.a.filter(a=>a[0]===8).length} sites in the centre are mapped as under construction; they turn amber.`;
  const h0=location.hash.slice(1);if(h0&&!HV){lastId=h0;if(Object.hasOwn(campusViews,h0)){C.fy=C.gy=4.5;C.snap(campusPose(h0))}else goPlace(h0,false)}
- initTraffic();startObservations();startRoadTools();recolor();applyL();light();if(preview)for(let i=0;i<6;i++){stepCars(.5,Date.now());events(Date.now()-(i*7+2)*6e4)}
+ initTraffic();startObservations();startRoadTools();recolor();applyL();light();if(preview)for(let i=0;i<6;i++){stepCars(1/30,Date.now());events(Date.now()-(i*7+2)*6e4)}
  const T=sunTimes(Date.now());post(`Sunrise ${fT.format(T.rise)} · sunset ${fT.format(T.set)}`,null,0,Date.now()-90000);
  started=true;$('#intro').hidden=true;if(new URLSearchParams(location.search).get('view')==='highway')launchHighway();requestAnimationFrame(t=>{last=t;frame(t);$('#load').classList.add('gone');setTimeout(()=>$('#load').remove(),1500);
   if(!HV&&!h0)setTimeout(()=>{if(!C.ptr.size&&!C.fly&&C.goal.dist>OPEN.dist*1.5)C.flyTo(OPEN,3.2)},350);setTimeout(()=>{if(!HV&&!h0&&!highwayActive&&!follow&&$('#bc').hidden&&camDist>900)$('#intro').hidden=false},HV||h0?1800:3900);
