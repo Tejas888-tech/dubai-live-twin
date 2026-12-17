@@ -95,7 +95,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 .leg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:11.5px;color:#b9b6b0}.leg span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:5px}
 </style>
 <div id="lab"></div>
-<header class="hud tl"><div class="cityTitle"><h1>LIVING DUBAI</h1><button id="refreshNow" disabled title="Check traffic and airport weather"><span aria-hidden="true">↻</span> Refresh</button></div><div id="refreshResult" role="status" hidden></div><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><button id="roadNow" disabled>Checking road traffic…</button><button disabled id="transitOpen" aria-expanded="false" aria-controls="depart">Bus &amp; Metro ↗</button><button id="gpsOpen" aria-controls="gpsPanel" aria-expanded="false">Vehicle GPS</button> <a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
+<header class="hud tl"><div class="cityTitle"><h1>LIVING DUBAI</h1><button id="refreshNow" disabled title="Check traffic and airport weather"><span aria-hidden="true">↻</span> Refresh</button></div><div id="refreshResult" role="status" hidden></div><div class="ck"><b id="tm">–</b><span id="dt"></span></div><div class="sb" id="wx"></div><div id="station" class="sb" role="status">Checking airport weather…</div><button id="roadNow" disabled>Checking road traffic…</button><button disabled id="transitOpen" aria-expanded="false" aria-controls="depart">Bus &amp; Metro ↗</button> <button disabled id="airOpen" aria-expanded="false" aria-controls="airPanel">✈ Flights</button><br><button id="gpsOpen" aria-controls="gpsPanel" aria-expanded="false">Vehicle GPS</button> <a id="mode"></a> <button id="openHwy">Road level ↓</button></header>
 <nav class="hud" id="bar" aria-label="Map tools">
  <button data-p="p-search" aria-label="Search" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
  <button data-p="p-layers" aria-label="Layers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/></svg></button>
@@ -120,6 +120,47 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 #depart p{margin:10px 0;color:#c6d9e2;font:13px/1.45 system-ui}
 #depart [hidden]{display:none}
 </style>
+<style>
+#transitOpen,#airOpen{display:inline-flex;align-items:center;pointer-events:auto}
+#airOpen{background:#142937;color:#c2e9ff;padding:8px 12px;border-radius:9px;font:700 12px system-ui;box-shadow:inset 0 0 0 1px #82c8eb80}
+#airPanel{width:min(350px,calc(100vw - 16px));background:#101f29f7;color:#eff9ff;font:13px/1.45 system-ui;box-shadow:0 10px 44px #0005}
+#airPanel [hidden]{display:none!important}
+#airPanel header,#airPanel .airRow{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#airPanel strong{font-size:19px}
+#airPanel a{color:#9fead7;text-decoration:underline}
+#airPanel p{font:13px/1.5 system-ui;color:#c9dde7;margin:10px 0}
+#airPanel button,#airKey{background:#243b4b;border-radius:8px;font:600 13px system-ui;color:white;padding:10px}
+#airPanel button:hover{background:#355468}
+#airKey,#airConnect,.airTrip{width:100%;margin:6px 0}
+#airKey{font-size:16px;border:1px solid #7ea7bd}
+#airPanel #airConnect{background:#a3ecda;color:#092c31}
+#airPanel label{display:block;margin:9px 0}
+#airPanel input[type=checkbox]{appearance:auto;vertical-align:middle}
+#airPanel .airTrip{text-align:left;display:block}
+#airPanel small{display:block;font:12px/1.55 system-ui;color:#bed7e4}
+#airStatus{color:#ffda97;padding:8px 0}
+.airDot{position:fixed;left:0;top:0;z-index:3;pointer-events:none;background:#07202eea;color:#daf4ff;border:1px solid #87d7ff;border-radius:8px;padding:4px 7px;font:600 11px system-ui;white-space:nowrap}
+.airDot i{display:inline-block;font:18px/1 system-ui;color:#8de9da;vertical-align:middle}
+</style>
+<section id="airPanel" class="pop" aria-label="Dubai flights" hidden>
+<header><strong>Dubai flights</strong><button id="airClose" aria-label="Close flights">✕</button></header>
+<small>AirLabs · Dubai and nearby airspace</small>
+<div id="airSetup">
+<p>Connect your own AirLabs account to see recent flight positions. Your key goes directly to AirLabs and stays in memory until you disconnect or reload.</p>
+<a href="https://airlabs.co/signup" target="_blank" rel="noopener noreferrer">Create a free AirLabs account ↗</a>
+<label for="airKey">AirLabs API key</label>
+<input id="airKey" autocomplete="off" type="password" spellcheck="false" placeholder="Paste your key here" maxlength="200">
+<button id="airConnect">Load flight positions</button>
+</div>
+<div id="airActive" hidden>
+<div class="airRow"><button id="airUpdate">Refresh</button><button id="airWide">Overview</button><button id="airOff">Disconnect</button></div>
+<label><input id="airAuto" type="checkbox"> Refresh every minute with panel open</label>
+</div>
+<small>Each fetch uses your plan allowance. Markers show last reported locations projected onto the map. Reports expire after 3 minutes.</small>
+<div id="airStatus" role="status">AirLabs disconnected</div>
+<div id="airList"></div>
+<a href="https://airlabs.co/docs/flights" target="_blank" rel="noopener noreferrer">Flight data by AirLabs ↗</a>
+</section>
 <section class="pop" id="depart" aria-label="Public transport" hidden>
 <header><strong>Bus &amp; Metro</strong><button id="departClose" aria-label="Close departures">✕</button></header>
 <small id="gstNow"></small>
@@ -1140,6 +1181,102 @@ const pMat=new THREE.LineBasicMaterial({color:0xcfd6dd,transparent:true,opacity:
 const PB=new Float32Array(PN*3);for(let i=0;i<PN;i++){PB[i*3]=(Math.random()-.5)*1600;PB[i*3+1]=Math.random()*500;PB[i*3+2]=(Math.random()-.5)*1600}
 
 /* ---------- UI ---------- */
+// Use signal timestamps, never playback time or the time of the HTTP response.
+function dubaiFlights(data,now){
+ if(!Array.isArray(data?.response))throw Error('AirLabs response unavailable');
+ const found=new Map(),code=v=>typeof v==='string'&&/^[0-9A-Z-]{2,10}$/i.test(v.trim())?v.trim().toUpperCase():'';
+ for(const a of data.response){
+  if(!a)continue;
+  const {lat,lng,updated,dir,alt,speed}=a,id=code(a.flight_iata)||code(a.flight_icao);
+  if(!id||![lat,lng,updated].every(Number.isFinite)||lat<24.78||lat>25.42||lng<54.9||lng>55.6)continue;
+  const at=updated*1000;
+  if(at>now+10000||now-at>=180000||found.get(id)?.at>=at)continue;
+  const from=code(a.dep_iata)||code(a.dep_icao),to=code(a.arr_iata)||code(a.arr_icao);
+  const info=[code(a.aircraft_icao),Number.isFinite(alt)?Math.round(alt)+' m':'',Number.isFinite(speed)?Math.round(speed)+' km/h':''].filter(Boolean).join(' · ');
+  found.set(id,{id,lat,lng,at,dir:Number.isFinite(dir)?dir:null,route:from&&to?from+' → '+to:'',info})
+ }
+ return [...found.values()].sort((a,b)=>b.at-a.at)
+}
+function startAirLabs(){
+ const panel=$('#airPanel'),open=$('#airOpen'),input=$('#airKey'),status=$('#airStatus'),list=$('#airList'),auto=$('#airAuto');
+ let key='',pending=null,last=0,rows=[],message='',count=0;
+ const age=r=>Math.max(0,Math.floor((Date.now()-r.at)/1000))+'s ago';
+ function clear(){for(const r of rows)r.dot.remove();rows=[];list.replaceChildren()}
+ function update(){
+  const now=Date.now();
+  rows=rows.filter(r=>{
+   if(now-r.at>=180000){r.dot.remove();r.btn.remove();return false}
+   r.note.textContent=[r.info,age(r)].filter(Boolean).join(' · ');
+   r.label.textContent=' '+r.id+' · '+age(r);
+   return true
+  });
+  status.textContent=message||(key?(rows.length?rows.length+' recent flights · Select to locate':'No recent flight reports in this area'):'AirLabs disconnected');
+  open.textContent=rows.length?'✈ Flights · '+rows.length:'✈ Flights'
+ }
+ function focus(x,z,dist){
+  closePops('');C.user();C.gy=0;C.flyTo({x,z,dist,tilt:76,az:0},1.6)
+ }
+ function render(items){
+  clear();
+  for(const r of items){
+   const [x,y]=P(r.lat,r.lng),v=V3(x,y,12);
+   const dot=document.createElement('div'),arrow=document.createElement('i'),label=document.createElement('span');
+   dot.className='airDot';dot.hidden=true;arrow.textContent=r.dir===null?'●':'✈';dot.append(arrow,label);document.body.append(dot);
+   const btn=document.createElement('button'),note=document.createElement('small');
+   btn.className='airTrip';btn.textContent=r.id+'   '+r.route;btn.append(note);list.append(btn);
+   btn.onclick=()=>focus(x,-y,2400);
+   rows.push({...r,v,dot,arrow,label,btn,note})
+  }
+ }
+ const p=new THREE.Vector3();
+ LD.onFrame.push(()=>{
+  for(const r of rows){
+   p.copy(r.v).project(cam);
+   r.dot.hidden=highwayActive||Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1;
+   if(r.dot.hidden)continue;
+   r.dot.style.transform='translate('+((p.x+1)*innerWidth/2-15)+'px,'+((1-p.y)*innerHeight/2-14)+'px)';
+   if(r.dir!==null)r.arrow.style.transform='rotate('+(r.dir-C.pose.az-90)+'deg)'
+  }
+ });
+ function disconnect(){
+  pending?.abort();pending=null;key='';input.value='';auto.checked=false;last=0;count=0;message='';
+  $('#airActive').hidden=true;$('#airSetup').hidden=false;clear();update()
+ }
+ async function load(){
+  if(pending||!key)return;
+  if(Date.now()-last<10000){message='Wait 10 seconds between requests.';update();return}
+  const controller=new AbortController();pending=controller;last=Date.now();count++;
+  const timer=setTimeout(()=>controller.abort(),20000);
+  message='Checking AirLabs…';update();
+  try{
+   const res=await fetch('https://airlabs.co/api/v9/flights?bbox=24.78,54.9,25.42,55.6&api_key='+encodeURIComponent(key),{cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal});
+   const data=await res.json();
+   if(pending!==controller)return;
+   if(!res.ok||data.error||!Array.isArray(data.response)){
+    disconnect();message='AirLabs declined the request. Check the key, access and quota.';update();return
+   }
+   render(dubaiFlights(data,Date.now()));message='';
+   if(count===1&&rows.length&&!panel.hidden){C.user();C.gy=0;C.flyTo({x:0,z:7500,dist:55000,tilt:76,az:0},1.8)}
+  }catch{
+   if(pending!==controller)return;
+   auto.checked=false;message='AirLabs unavailable. Automatic checks paused.'
+  }finally{
+   clearTimeout(timer);if(pending===controller){pending=null;update()}
+  }
+ }
+ open.onclick=()=>{const show=panel.hidden;closePops('');panel.hidden=!show;open.setAttribute('aria-expanded',String(show));$('#intro').hidden=true;update()};
+ $('#airClose').onclick=()=>closePops('');
+ $('#airWide').onclick=()=>focus(0,7500,55000);
+ $('#airOff').onclick=disconnect;$('#airUpdate').onclick=load;
+ $('#airConnect').onclick=()=>{
+  key=input.value.trim();input.value='';
+  if(!key){message='Enter an AirLabs API key.';update();return}
+  $('#airActive').hidden=false;$('#airSetup').hidden=true;load()
+ };
+ input.onkeydown=e=>{if(e.key==='Enter')$('#airConnect').click()};
+ setInterval(()=>{if(!key)return;update();if(!panel.hidden&&!document.hidden&&auto.checked&&Date.now()-last>=60000)load()},1000);
+ addEventListener('pagehide',disconnect);document.addEventListener('visibilitychange',update);open.disabled=false
+}
 const pops=[...document.querySelectorAll('.pop')];
 // Published RTA regular timetable. Minutes after midnight, including next-day service.
 // Mon–Thu, Fri, Sat, Sun. Interchanges have separate entries for each line.
@@ -1268,7 +1405,7 @@ function startDepartures(){
  open.disabled=false
 }
 
-function closePops(ex){$("#transitOpen").setAttribute("aria-expanded","false");$("#gpsOpen").setAttribute("aria-expanded","false");pops.forEach(p=>{if(p.id!==ex)p.hidden=true});document.querySelectorAll('#bar [data-p]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.p===ex&&!$('#'+ex).hidden)))}
+function closePops(ex){$("#airOpen").setAttribute("aria-expanded","false");$("#airKey").value="";$("#transitOpen").setAttribute("aria-expanded","false");$("#gpsOpen").setAttribute("aria-expanded","false");pops.forEach(p=>{if(p.id!==ex)p.hidden=true});document.querySelectorAll('#bar [data-p]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.p===ex&&!$('#'+ex).hidden)))}
 document.querySelectorAll('#bar [data-p]').forEach(b=>b.addEventListener('click',()=>{const p=$('#'+b.dataset.p);p.hidden=!p.hidden;closePops(b.dataset.p);if(!p.hidden&&b.dataset.p==='p-search')$('#q').focus()}));
 const chipRow=(el,items,cur,fn)=>{el.innerHTML=items.map(([k,t])=>`<button data-k="${esc(k)}" class="${k===cur?'on':''}">${esc(t)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b.dataset.k)}};
 function toast(t){if(t){$('#ttx').textContent=t;$('#toast').hidden=false;$('#intro').hidden=true}else $('#toast').hidden=true}
@@ -2171,7 +2308,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  say('Laying out the streets',.4);await tick();buildAreas();buildRoads();buildStreets();
  say('Raising '+D.b.length.toLocaleString()+' buildings',.6);await tick();prepareCampus();buildBuildings();buildCampus();
  say('Planting the trees',.8);await tick();buildTrees();detailMotorways();buildRail();buildCars();buildFountain();
- say('Naming the streets',.92);await tick();buildLabels();startDepartures();buildPlaces();buildLayerPanel();viewList();drawSaved();applySeason();
+ say('Naming the streets',.92);await tick();buildLabels();startDepartures();startAirLabs();buildPlaces();buildLayerPanel();viewList();drawSaved();applySeason();
  const bk=P(25.1955,55.2745);OPEN={x:bk[0]+150,z:-bk[1]+250,dist:2300,az:322,tilt:34};const hv=/^#(-?[\d.]+),(-?[\d.]+),([\d.]+),(-?[\d.]+),([\d.]+)$/.exec(location.hash);HV=!!hv;C.snap(hv?{x:+hv[1],z:+hv[2],dist:+hv[3],az:+hv[4],tilt:+hv[5]}:{...OPEN,dist:OPEN.dist*1.7,az:OPEN.az-28,tilt:OPEN.tilt+9});
  if(C.goal.tilt<14&&C.goal.dist<130){
   cityReturn={pose:{...OPEN},y:0};
