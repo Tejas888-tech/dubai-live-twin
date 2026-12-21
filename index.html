@@ -1295,8 +1295,7 @@ function demoAirframes(plot,focus){
  function draw(dt){
   if(!active)return;
   elapsed+=dt;
-  const east=(v.x-cx)/1000,north=(-v.z-cy)/1000;
-    const scale=Math.min(plot.clientWidth,plot.clientHeight)/2.2/46300;
+  const scale=Math.min(plot.clientWidth,plot.clientHeight)/2.2/46300;
   const [cx,cy]=P(25.12,55.26);
   for(const r of planes){
    const leg=exampleLeg(elapsed+r.offset,r.arrival);
@@ -1398,6 +1397,7 @@ function startFlights(){
    icon.append(symbol);icon.title=r.id+' · '+r.info;icon.setAttribute('aria-label',icon.title);
    const [cx,cy]=P(25.12,55.26);
    function position(){
+    const east=(v.x-cx)/1000,north=(-v.z-cy)/1000;
     const scale=Math.min(plot.clientWidth,plot.clientHeight)/2.2/46.3;
     icon.style.left='calc(50% + '+(east*scale)+'px)';
     icon.style.top='calc(50% - '+(north*scale)+'px)'

@@ -14,3 +14,8 @@ assert.equal(flightOffset(r,now+70000).moving,false);
 assert.equal(flightOffset({...r,ground:true},now).east,0);
 assert.equal(flightOffset({...r,dir:null},now).moving,false);
 console.log('Combined flight checks passed');
+const icon={style:{}},v={x:1000,z:-2000};
+const position=Function('icon','v','cx','cy','plot',src.slice(src.indexOf('function position(){'),src.indexOf('plot.append(icon);position()'))+';return position')(icon,v,0,0,{clientWidth:250,clientHeight:250});
+position();
+assert.match(icon.style.left,/50% \+ 2\./);assert.match(icon.style.top,/50% - 4\./);
+console.log('Aircraft projection passed');
