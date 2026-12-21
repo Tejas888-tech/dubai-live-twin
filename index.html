@@ -136,18 +136,29 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 #airPanel input[type=checkbox]{appearance:auto;vertical-align:middle}
 #airPanel .airTrip{text-align:left;display:block}
 #airPanel small{display:block;font:12px/1.55 system-ui;color:#bed7e4}
+#skyplot{position:relative;width:100%;height:clamp(140px,23vh,218px);overflow:hidden;border-radius:10px;background:radial-gradient(circle,#1e4350,#102630);border:1px solid #46707c;margin-top:10px}
+#skyplot svg{width:100%;height:100%;display:block}
+#skyplot text{font:10px system-ui;fill:#acd1dc}
+#skyplot button{position:absolute;transform:translate(-50%,-50%);padding:0;width:24px;height:24px;border:1px solid #83f2d8;border-radius:50%;color:#b4ffe9;background:#103e45;font-size:16px}
+#skyplot button i{display:block;font-style:normal}
+#skyplot button.old,.airDot.old{color:#ffdc98;border-color:#e4af52}
 #airStatus{color:#ffda97;padding:8px 0}
 .airDot{position:fixed;left:0;top:0;z-index:3;pointer-events:none;background:#07202eea;color:#daf4ff;border:1px solid #87d7ff;border-radius:8px;padding:4px 7px;font:600 11px system-ui;white-space:nowrap}
 .airDot i{display:inline-block;font:18px/1 system-ui;color:#8de9da;vertical-align:middle}
 </style>
 <section id="airPanel" class="pop" aria-label="Dubai flights" hidden>
 <header><strong>Dubai flights</strong><button id="airClose" aria-label="Close flights">✕</button></header>
-<small>ADS-B.lol · Within 46 km of central Dubai</small>
-<div class="airRow" style="margin:12px 0"><button id="airUpdate">Refresh</button><button id="airWide">Overview</button><button id="airOff">Hide flights</button></div>
+<small>ADS-B.lol · Dubai area · 46 km radius · North up</small>
+<div id="skyplot" aria-label="Aircraft within 46 kilometres of the search centre">
+<svg viewBox="-110 -110 220 220" aria-hidden="true">
+<g fill="none" stroke="#507683" stroke-width=".7"><circle r="100"/><circle r="50"/><path d="M-100 0H100M0 -100V100" stroke-dasharray="3 4"/></g>
+<g fill="#f6ce85"><circle cx="23" cy="-32" r="3"/><circle cx="-26" cy="54" r="3"/></g>
+<text x="31" y="-36">DXB</text><text x="-55" y="69">DWC</text><text x="4" y="-87">N</text><text x="5" y="11">Dubai</text></svg></div>
+<div class="airRow" style="margin:12px 0"><button id="airUpdate">Refresh</button><button id="airWide">Find flight</button><button id="airOff">Hide flights</button></div>
 <div id="airStatus" role="status">Checking for aircraft…</div>
 <small id="airTime"></small>
 <div id="airList"></div>
-<p>Markers show the last reported position on the map. Select a report to zoom in. Coverage varies. Reports expire after four minutes.</p>
+<p>Select an aircraft to zoom in. Positions come from volunteer receivers and can be incomplete. Amber marks previous reports or positions over 90 seconds old. Reports expire after four minutes.</p>
 <a href="https://www.adsb.lol/" target="_blank" rel="noopener noreferrer">Data © adsb.lol contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>
 </section>
 <section class="pop" id="depart" aria-label="Public transport" hidden>
@@ -1178,7 +1189,7 @@ function dubaiFlights(data,now){
   if(!a||![a.lat,a.lon,a.at].every(Number.isFinite)||a.lat<24.69||a.lat>25.55||a.lon<54.79||a.lon>55.73||now-a.at>=240000||a.at>data.time+1000)continue;
   const id=typeof a.name==='string'&&/^[A-Z0-9-]{2,10}$/.test(a.name)?a.name:'Aircraft';
   const info=[a.feet==='ground'?'On ground':Number.isFinite(a.feet)?Math.round(a.feet)+' ft':'',Number.isFinite(a.kmh)?a.kmh+' km/h':''].filter(Boolean).join(' · ');
-  result.push({id,info,route:typeof a.type==='string'?a.type:'',lat:a.lat,lng:a.lon,at:a.at,dir:Number.isFinite(a.dir)?a.dir:null})
+  result.push({id,info,ground:a.feet==="ground",route:typeof a.type==='string'?a.type:'',lat:a.lat,lng:a.lon,at:a.at,dir:Number.isFinite(a.dir)?a.dir:null})
  }
  return result.sort((a,b)=>b.at-a.at)
 }
@@ -1186,25 +1197,38 @@ function startFlights(){
  const panel=$('#airPanel'),open=$('#airOpen'),status=$('#airStatus'),list=$('#airList'),stamp=$('#airTime');
  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  let rows=[],pending=null,enabled=false,snapshot=0,next=0,checked=0,error=false,empty=false;
+ const plot=$('#skyplot');
+ let locateOnArrival=false;
+ function nearestFlight(){
+  const distance=r=>Math.hypot((r.lat-25.253)*111,(r.lng-55.365)*101);
+  return [...rows].sort((a,b)=>Number(Date.now()-a.at>90000)-Number(Date.now()-b.at>90000)||Number(a.ground)-Number(b.ground)||distance(a)-distance(b))[0]
+ }
+ function locate(close){
+  const r=nearestFlight(),[x,y]=P(r?.lat??25.253,r?.lng??55.365);
+  focus(x,-y,r?4700:10000,close)
+ }
  const age=r=>Math.max(0,Math.floor((Date.now()-r.at)/1000))+'s ago';
- function clear(){for(const r of rows)r.dot.remove();rows=[];list.replaceChildren()}
+ function clear(){for(const r of rows){r.dot.remove();r.icon.remove()}rows=[];list.replaceChildren()}
  function update(){
   const now=Date.now();
   rows=rows.filter(r=>{
-   if(now-r.at>=240000){r.dot.remove();r.btn.remove();return false}
-   r.note.textContent=[r.info,age(r)].filter(Boolean).join(' · ');
+   if(now-r.at>=240000){r.dot.remove();r.icon.remove();r.btn.remove();return false}
+   const old=empty||error||now-r.at>90000;
+   r.icon.classList.toggle('old',old);r.dot.classList.toggle('old',old);
+   r.note.textContent=[r.info,old?'Last seen '+age(r):age(r)].filter(Boolean).join(' · ');
    r.label.textContent=' '+r.id+' · '+age(r);
    return true
   });
-  const message=error?'Feed unavailable. Retrying automatically.':pending?'Checking ADS-B.lol…':rows.length?rows.length+' recent aircraft reports':empty?'No recent reports here. Receiver coverage may be limited.':'Reports expired. Waiting for new positions.';
+  $('#airWide').textContent=rows.length?'Find flight':'View DXB';
+  const message=error?'Feed unavailable. Retrying automatically.':pending?'Checking ADS-B.lol…':empty&&rows.length?'No new positions. Showing last known reports.':rows.length?rows.length+(rows.length===1?' aircraft report':' aircraft reports')+' · Select to zoom':empty?'No recent positions received. Aircraft may still be flying.':'Reports expired. Waiting for new positions.';
   if(status.textContent!==message)status.textContent=message;
-  stamp.textContent=(snapshot?'Snapshot '+clock.format(snapshot)+' GST · ':'')+'Updates about every 3 min';
+  stamp.textContent=(snapshot?'Snapshot '+clock.format(snapshot)+' GST · ':'')+(pending?'Checking…':'Next check in '+Math.max(0,Math.ceil((next-now)/1000))+'s');
   const title=rows.length?'✈ Flights · '+rows.length:'✈ Flights';
   if(open.textContent!==title)open.textContent=title;
   $('#airUpdate').disabled=!!pending||now-checked<10000
  }
- function focus(x,z,dist){
-  closePops('');C.user();C.gy=0;C.flyTo({x,z,dist,tilt:76,az:0},1.6)
+ function focus(x,z,dist,close=true){
+  if(close)closePops('');C.user();C.gy=0;C.flyTo({x,z,dist,tilt:76,az:0},1.6)
  }
  function render(items){
   clear();
@@ -1214,10 +1238,21 @@ function startFlights(){
    dot.className='airDot';dot.hidden=true;arrow.textContent=r.dir===null?'●':'✈';dot.append(arrow,label);document.body.append(dot);
    const btn=document.createElement('button'),note=document.createElement('small');
    btn.className='airTrip';btn.textContent=r.id+'   '+r.route;btn.append(note);list.append(btn);
-   btn.onclick=()=>focus(x,-y,2400);
-   rows.push({...r,v,dot,arrow,label,btn,note})
+   const icon=document.createElement('button'),symbol=document.createElement('i');
+   symbol.textContent=r.dir===null?'●':'✈';symbol.style.transform='rotate('+((r.dir??90)-90)+'deg)';
+   icon.append(symbol);icon.title=r.id+' · '+r.info;icon.setAttribute('aria-label',icon.title);
+   const east=(r.lng-55.26)*100.8,north=(r.lat-25.12)*110.85;
+   function position(){
+    const scale=Math.min(plot.clientWidth,plot.clientHeight)/2.2/46.3;
+    icon.style.left='calc(50% + '+(east*scale)+'px)';
+    icon.style.top='calc(50% - '+(north*scale)+'px)'
+   }
+   plot.append(icon);position();
+   btn.onclick=icon.onclick=()=>focus(x,-y,3200);
+   rows.push({...r,v,dot,arrow,label,btn,note,icon,position})
   }
  }
+ new ResizeObserver(()=>rows.forEach(r=>r.position())).observe(plot);
  const p=new THREE.Vector3();
  LD.onFrame.push(()=>{
   for(const r of rows){
@@ -1238,8 +1273,9 @@ function startFlights(){
    if(!res.ok)throw Error('Unavailable');
    const data=await res.json();if(pending!==controller)return;
    const items=dubaiFlights(data,Date.now());
-   snapshot=data.time;empty=!items.length;render(items);
-   next=Math.max(Date.now()+15000,snapshot+184000)
+   snapshot=data.time;empty=!items.length;if(!empty)render(items);
+   next=Math.max(Date.now()+12000,Math.min(data.next||snapshot+45000,snapshot+310000)+2000);
+   if(locateOnArrival&&rows.length&&!panel.hidden){locate(false);locateOnArrival=false}
   }catch{
    if(pending!==controller)return;
    error=true;next=Date.now()+60000
@@ -1250,10 +1286,10 @@ function startFlights(){
  function tick(){if(!enabled||document.hidden)return;update();if(Date.now()>=next)load()}
  open.onclick=()=>{
   const show=panel.hidden;closePops('');panel.hidden=!show;open.setAttribute('aria-expanded',String(show));
-  if(show){enabled=true;$('#intro').hidden=true;tick()}
+  if(show){locateOnArrival=true;enabled=true;$('#intro').hidden=true;tick();rows.forEach(r=>r.position());locate(false);if(rows.length)locateOnArrival=false}
  };
  $('#airClose').onclick=()=>closePops('');
- $('#airWide').onclick=()=>focus(0,7500,55000);
+ $('#airWide').onclick=()=>locate(true);
  $('#airOff').onclick=()=>{enabled=false;pending?.abort();pending=null;checked=next=snapshot=0;clear();update();closePops('')};
  $('#airUpdate').onclick=load;
  setInterval(tick,1000);document.addEventListener('visibilitychange',tick);open.disabled=false
@@ -2300,8 +2336,8 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
  const h0=location.hash.slice(1);if(h0&&!HV){lastId=h0;if(Object.hasOwn(campusViews,h0)){C.fy=C.gy=4.5;C.snap(campusPose(h0))}else goPlace(h0,false)}
  initTraffic();startObservations();startRoadTools();recolor();applyL();light();if(preview)for(let i=0;i<6;i++){stepCars(1/30,Date.now());events(Date.now()-(i*7+2)*6e4)}
  const T=sunTimes(Date.now());post(`Sunrise ${fT.format(T.rise)} · sunset ${fT.format(T.set)}`,null,0,Date.now()-90000);
- started=true;$('#intro').hidden=true;if(new URLSearchParams(location.search).get('view')==='highway')launchHighway();requestAnimationFrame(t=>{last=t;frame(t);$('#load').classList.add('gone');setTimeout(()=>$('#load').remove(),1500);
-  if(!HV&&!h0)setTimeout(()=>{if(!C.ptr.size&&!C.fly&&C.goal.dist>OPEN.dist*1.5)C.flyTo(OPEN,3.2)},350);setTimeout(()=>{if(!HV&&!h0&&!highwayActive&&!follow&&$('#bc').hidden&&camDist>900)$('#intro').hidden=false},HV||h0?1800:3900);
+ started=true;$('#intro').hidden=true;if(new URLSearchParams(location.search).has('flights'))$('#airOpen').click();if(new URLSearchParams(location.search).get('view')==='highway')launchHighway();requestAnimationFrame(t=>{last=t;frame(t);$('#load').classList.add('gone');setTimeout(()=>$('#load').remove(),1500);
+  if(!HV&&!h0)setTimeout(()=>{if($('#airPanel').hidden&&!C.ptr.size&&!C.fly&&C.goal.dist>OPEN.dist*1.5)C.flyTo(OPEN,3.2)},350);setTimeout(()=>{if(!HV&&!h0&&$('#airPanel').hidden&&!highwayActive&&!follow&&$('#bc').hidden&&camDist>900)$('#intro').hidden=false},HV||h0?1800:3900);
   setInterval(()=>{if(privateView)return;const g=C.goal,v=`#${g.x.toFixed(0)},${g.z.toFixed(0)},${g.dist.toFixed(0)},${((g.az%360+360)%360).toFixed(0)},${g.tilt.toFixed(0)}`;const named=location.hash.slice(1);if(Object.hasOwn(campusViews,named)){const p=campusPose(named);if(Math.hypot(g.x-p.x,g.z-p.z,g.dist-p.dist,g.tilt-p.tilt,g.az-p.az)<.05)return}if(!highwayActive&&!C.fly&&v!==location.hash){lastId=v.slice(1);history.replaceState(null,'',v)}},1500)})}
  catch(err){say('The city could not load: '+err.message);console.error(err)}})();
 }

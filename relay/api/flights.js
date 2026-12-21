@@ -1,6 +1,13 @@
 // Dubai only. No credentials or client-selected upstream URLs.
 const source='https://api.adsb.lol/v2/lat/25.12/lon/55.26/dist/25';
 let cached,until=0,pending;
+const requests=[];
+function interval(){
+ const now=Date.now();
+ while(requests.length&&requests[0]<now-86400000)requests.shift();
+ requests.push(now);
+ return requests.length<=100?45000:requests.length<=200?120000:300000
+}
 async function getReports(){
  const res=await fetch(source,{signal:AbortSignal.timeout(10000),headers:{'User-Agent':'LivingDubai/1.0 (https://tejas888-tech.github.io/dubai-live-twin/)'}});
  if(!res.ok){
@@ -20,7 +27,7 @@ async function getReports(){
    kmh:Number.isFinite(gs)?Math.round(gs*1.852):null,dir:Number.isFinite(track)?track:null})
  }
  cached={time:data.now,flights,source:'adsb.lol',license:'ODbL-1.0'};
- until=Date.now()+180000;
+ until=Date.now()+interval();
  return cached
 }
 module.exports=async(req,res)=>{
@@ -35,9 +42,9 @@ module.exports=async(req,res)=>{
   const snapshot=pending?await pending:cached;
   if(!snapshot)throw Error('Unavailable');
   res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage='+Math.max(1,Math.floor((until-Date.now())/1000)));
-  return res.status(200).json(snapshot)
+  return res.status(200).json({...snapshot,next:until})
  }catch{
-  res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage=30');
+  res.setHeader('Vercel-CDN-Cache-Control','public, s-maxage='+Math.max(30,Math.ceil((until-Date.now())/1000)));
   return res.status(503).json({error:'Flight data unavailable'})
  }
 };
