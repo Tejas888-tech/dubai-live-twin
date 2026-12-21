@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),src=require('fs').readFileSync('index.html','utf8');
+const {avioFlights,mergeSky,flightOffset}=Function(src.slice(src.indexOf('function dubaiFlights'),src.indexOf('function demoAirframes'))+';return {avioFlights,mergeSky,flightOffset}')();
+const now=Date.now(),a={flight:'UAE123 ',lat:25.2,lon:55.3,gs:200,track:90,alt_baro:3100,seen_pos:2};
+const items=avioFlights({now,ac:[a,{...a,seen_pos:150},{...a,dbFlags:1}]},now);
+assert.equal(items.length,1);
+const r=items[0],feeds=[{name:'ADS-B.lol',items:[{...r,at:now-7000}]},{name:'AvioADSB',items}];
+let result=mergeSky(feeds,now);
+assert.equal(result.length,1);assert.equal(result[0].at,now-2000);
+assert.equal(result[0].source,'ADS-B.lol + AvioADSB');
+assert.equal(mergeSky(feeds,now+240000).length,0);
+assert.equal(mergeSky([feeds[1]],now).length,1);
+assert.equal(flightOffset(r,now).east,r.kmh/3.6*2);
+assert.equal(flightOffset(r,now+70000).moving,false);
+assert.equal(flightOffset({...r,ground:true},now).east,0);
+assert.equal(flightOffset({...r,dir:null},now).moving,false);
+console.log('Combined flight checks passed');
