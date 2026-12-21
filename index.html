@@ -142,12 +142,39 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 #skyplot button{position:absolute;transform:translate(-50%,-50%);padding:0;width:24px;height:24px;border:1px solid #83f2d8;border-radius:50%;color:#b4ffe9;background:#103e45;font-size:16px}
 #skyplot button i{display:block;font-style:normal}
 #skyplot button.old,.airDot.old{color:#ffdc98;border-color:#e4af52}
+#flightViews{margin:10px 0}
+#flightViews button,#simTools button{flex:1;padding:9px 4px;font-size:12px}
+#airPanel button[aria-pressed=true]{background:#9eead6;color:#092b32}
+#airPanel #simToggle{width:100%;margin-bottom:8px;border:1px solid #cbabff;color:#e4d6ff;background:#36274b}
+#airPanel #simToggle[aria-pressed=true]{background:#dbbeff;color:#27153e}
+#simTools .airRow{gap:6px;margin:6px 0}
+#skyplot .simIcon{left:50%;top:50%;width:18px;height:18px;font-size:13px;z-index:0}
+#skyplot button:not(.simIcon){z-index:1}
+.airDot.example,#skyplot .simIcon{background:#422463;color:#f6edff;border-color:#cf9fff}
+.airDot.example{font-size:10px;z-index:2}
+#airPanel.radarOpen{width:min(580px,calc(100vw - 16px));max-height:calc(100dvh - 80px)}
+#widgetHost iframe{display:block;border:0;border-radius:8px;margin:8px 0}
 #airStatus{color:#ffda97;padding:8px 0}
 .airDot{position:fixed;left:0;top:0;z-index:3;pointer-events:none;background:#07202eea;color:#daf4ff;border:1px solid #87d7ff;border-radius:8px;padding:4px 7px;font:600 11px system-ui;white-space:nowrap}
 .airDot i{display:inline-block;font:18px/1 system-ui;color:#8de9da;vertical-align:middle}
 </style>
 <section id="airPanel" class="pop" aria-label="Dubai flights" hidden>
 <header><strong>Dubai flights</strong><button id="airClose" aria-label="Close flights">✕</button></header>
+<div class="airRow" id="flightViews">
+<button aria-pressed="true" id="air3d">3D · ADS-B.lol</button>
+<button aria-pressed="false" id="airSecond">Live · AvioADSB</button>
+</div>
+<div id="otherRadar" hidden>
+<p>Independent live map · Dubai and nearby airspace. Coverage varies. This map has its own aircraft count.</p>
+<div id="widgetHost"></div>
+<a href="https://avioadsb.org/embed/map?lat=25.2&amp;lon=55.33&amp;zoom=9" target="_blank" rel="noopener noreferrer">Open larger map ↗</a>
+</div>
+<div id="airPrimary">
+<button id="simToggle" aria-pressed="false">Simulated flights · Off</button>
+<div id="simTools" hidden>
+<small>10 simulated aircraft · Purple SIM labels. Example routes only. Choose an airport to watch.</small>
+<div class="airRow"><button id="simDXB">Watch DXB</button><button id="simDWC">Watch DWC</button></div>
+</div>
 <small>ADS-B.lol · Dubai area · 46 km radius · North up</small>
 <div id="skyplot" aria-label="Aircraft within 46 kilometres of the search centre">
 <svg viewBox="-110 -110 220 220" aria-hidden="true">
@@ -160,6 +187,7 @@ select{width:100%;padding:8px 10px;border-radius:8px;background:#15181c;border:1
 <div id="airList"></div>
 <p>Select an aircraft to zoom in. Positions come from volunteer receivers and can be incomplete. Amber marks previous reports or positions over 90 seconds old. Reports expire after four minutes.</p>
 <a href="https://www.adsb.lol/" target="_blank" rel="noopener noreferrer">Data © adsb.lol contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener noreferrer">ODbL 1.0</a>
+</div>
 </section>
 <section class="pop" id="depart" aria-label="Public transport" hidden>
 <header><strong>Bus &amp; Metro</strong><button id="departClose" aria-label="Close departures">✕</button></header>
@@ -1193,11 +1221,114 @@ function dubaiFlights(data,now){
  }
  return result.sort((a,b)=>b.at-a.at)
 }
+// Illustrative runway corridors only. No synthetic records enter the ADS-B list.
+function exampleLeg(time,arrival){
+ const t=((time%360)+360)%360;
+ if(arrival){
+  const u=Math.max(0,t-300);
+  return {along:t<300?(t-300)*78-1350:-1350+78*u-.65*u*u,
+   height:Math.max(0,300-t)*4.09,pitch:.04,fade:Math.min(1,t/8,(360-t)/10)}
+ }
+ const u=Math.max(0,t-48);
+ return {along:t<48?-1800+.9*t*t:273.6+86.4*u+.081*u*u,
+  height:Math.pow(u,2)*9/(u+5),pitch:.12*Math.min(1,u/6),fade:Math.min(1,t/10,(360-t)/8)}
+}
+function demoAirframes(plot,focus){
+ const T=THREE,group=new T.Group(),prototype=new T.Group(),planes=[];
+ let elapsed=0,active=false;
+ const shade=c=>new T.MeshStandardMaterial({color:c,metalness:.24,roughness:.4,side:T.DoubleSide});
+ const white=shade(0xe6ecf7),purple=shade(0x9461ef),slate=shade(0x34425e);
+ function part(geometry,material,x,y,z){
+  const mesh=new T.Mesh(geometry,material);mesh.position.set(x,y,z);prototype.add(mesh);return mesh
+ }
+ function foil(vertices,material){
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();part(g,material,0,0,0)
+ }
+ // Local forward is -Z.
+ part(new T.CylinderGeometry(2.2,2.2,27,18),white,0,0,-1).rotation.x=Math.PI/2;
+ part(new T.SphereGeometry(1,16,10),white,0,0,-14.5).scale.set(2.2,2.2,5);
+ part(new T.SphereGeometry(1,12,8),slate,0,.9,-17.4).scale.set(1.65,.62,1.45);
+ part(new T.CylinderGeometry(.45,2.2,9,16),white,0,.52,17).rotation.x=Math.PI/2-.11;
+ foil([0,1,10,0,8,18,0,8,20,0,1,20],purple);
+ for(const s of [-1,1]){
+  foil([s,-.55,-6,18*s,1,4,18*s,1,6,s,-.55,3],white);
+  foil([s,1,13,7*s,2,18,7*s,2,20,s,1,17],purple);
+  part(new T.CylinderGeometry(1.35,1.15,4,14),purple,6*s,-1.65,-2).rotation.x=Math.PI/2;
+  part(new T.CircleGeometry(1.1,14),slate,6*s,-1.65,-4.02)
+ }
+ scene.add(group);group.visible=false;
+ for(const [airport,lat,lon,count] of [['DXB',25.253,55.365,3],['DWC',24.897,55.161,2]]){
+  const [x,y]=P(lat,lon);
+  for(let i=0;i<count;i++)for(const arrival of [true,false]){
+   const model=prototype.clone(),id='SIM '+airport+' '+(arrival?'A':'D')+(i+1);
+   group.add(model);
+   const dot=document.createElement('div'),icon=document.createElement('button');
+   dot.className='airDot example';dot.hidden=true;dot.textContent='✈ '+id;document.body.append(dot);
+   icon.className='simIcon';icon.hidden=true;icon.title=id+(arrival?' · Arrival':' · Departure');
+   icon.setAttribute('aria-label',icon.title);icon.innerHTML='<i style="transform:rotate(210deg)">✈</i>';plot.append(icon);
+   const offset=arrival?285:65;
+   const entry={model,id,dot,icon,airport,arrival,x,y,offset:(offset+i*360/count)%360};
+   icon.onclick=()=>focus(model.position.x,model.position.z,Math.max(850,model.position.y*4+850));
+   planes.push(entry)
+  }
+ }
+ const q=new T.Vector3(),angle=300*Math.PI/180,east=Math.sin(angle),north=Math.cos(angle);
+ function draw(dt){
+  if(!active)return;
+  elapsed+=dt;
+  const scale=Math.min(plot.clientWidth,plot.clientHeight)/2.2/46300;
+  const [cx,cy]=P(25.12,55.26);
+  for(const r of planes){
+   const leg=exampleLeg(elapsed+r.offset,r.arrival);
+   const lateral=r.airport==='DXB'?(r.arrival?190:-190):0;
+   const x=r.x+leg.along*east+north*lateral,y=r.y+leg.along*north-east*lateral;
+   const m=r.model;m.position.set(x,leg.height+6,-y);m.rotation.set(leg.pitch,-angle,0,'YXZ');m.scale.setScalar(leg.fade);
+   q.copy(m.position).project(cam);
+   r.dot.hidden=highwayActive||Math.abs(q.x)>1||Math.abs(q.y)>1||Math.abs(q.z)>1||leg.fade<.15;
+   if(!r.dot.hidden)r.dot.style.transform='translate('+((q.x+1)*innerWidth/2)+'px,'+((1-q.y)*innerHeight/2-23)+'px) translateX(-50%)';
+   r.icon.hidden=leg.fade<.15||Math.hypot(x-cx,y-cy)>46300;
+   if(!r.icon.hidden&&scale)r.icon.style.transform='translate(-50%,-50%) translate('+((x-cx)*scale)+'px,'+((cy-y)*scale)+'px)'
+  }
+ }
+ LD.onFrame.push(draw);
+ function set(on){
+  active=group.visible=on;
+  $('#simToggle').setAttribute('aria-pressed',String(on));
+  $('#simToggle').textContent=on?'Simulated flights · On':'Simulated flights · Off';
+  $('#simTools').hidden=!on;
+  if(!on)for(const r of planes)r.dot.hidden=r.icon.hidden=true;
+  if(on){elapsed=0;draw(0)}
+ }
+ function view(airport){
+  const r=planes.filter(a=>a.airport===airport).sort((a,b)=>Math.abs(a.model.position.x-a.x)-Math.abs(b.model.position.x-b.x))[0];
+  focus(r.x,-r.y,14500)
+ }
+ return {set,view,get active(){return active}}
+}
 function startFlights(){
  const panel=$('#airPanel'),open=$('#airOpen'),status=$('#airStatus'),list=$('#airList'),stamp=$('#airTime');
  const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai',hour:'2-digit',minute:'2-digit',second:'2-digit'});
  let rows=[],pending=null,enabled=false,snapshot=0,next=0,checked=0,error=false,empty=false;
- const plot=$('#skyplot');
+ const plot=$('#skyplot'),sim=demoAirframes(plot,focus);
+ function viewTab(secondary){
+  $('#airPrimary').hidden=secondary;$('#otherRadar').hidden=!secondary;
+  panel.classList.toggle('radarOpen',secondary);
+  $('#air3d').setAttribute('aria-pressed',String(!secondary));
+  $('#airSecond').setAttribute('aria-pressed',String(secondary));
+  const host=$('#widgetHost');
+  if(secondary&&!host.firstChild){
+   const frame=document.createElement('iframe');
+   frame.title='AvioADSB live flight tracker over Dubai';frame.width='100%';frame.height='450';
+   frame.loading='lazy';frame.src='https://avioadsb.org/embed/map?lat=25.2&lon=55.33&zoom=9';host.append(frame)
+  }
+  if(!secondary)host.replaceChildren();
+  panel.scrollTop=0
+ }
+ $('#airSecond').onclick=()=>viewTab(true);$('#air3d').onclick=()=>viewTab(false);
+ new MutationObserver(()=>{if(panel.hidden)viewTab(false)}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+ $('#simToggle').onclick=()=>{locateOnArrival=false;sim.set(!sim.active);update()};
+ for(const id of ['DXB','DWC'])$('#sim'+id).onclick=()=>sim.view(id);
  let locateOnArrival=false;
  function nearestFlight(){
   const distance=r=>Math.hypot((r.lat-25.253)*111,(r.lng-55.365)*101);
@@ -1223,7 +1354,7 @@ function startFlights(){
   const message=error?'Feed unavailable. Retrying automatically.':pending?'Checking ADS-B.lol…':empty&&rows.length?'No new positions. Showing last known reports.':rows.length?rows.length+(rows.length===1?' aircraft report':' aircraft reports')+' · Select to zoom':empty?'No recent positions received. Aircraft may still be flying.':'Reports expired. Waiting for new positions.';
   if(status.textContent!==message)status.textContent=message;
   stamp.textContent=(snapshot?'Snapshot '+clock.format(snapshot)+' GST · ':'')+(pending?'Checking…':'Next check in '+Math.max(0,Math.ceil((next-now)/1000))+'s');
-  const title=rows.length?'✈ Flights · '+rows.length:'✈ Flights';
+  const title='✈ Flights · '+rows.length+' reported'+(sim.active?' + 10 SIM':'');
   if(open.textContent!==title)open.textContent=title;
   $('#airUpdate').disabled=!!pending||now-checked<10000
  }
@@ -1286,11 +1417,11 @@ function startFlights(){
  function tick(){if(!enabled||document.hidden)return;update();if(Date.now()>=next)load()}
  open.onclick=()=>{
   const show=panel.hidden;closePops('');panel.hidden=!show;open.setAttribute('aria-expanded',String(show));
-  if(show){locateOnArrival=true;enabled=true;$('#intro').hidden=true;tick();rows.forEach(r=>r.position());locate(false);if(rows.length)locateOnArrival=false}
+  if(show){locateOnArrival=!sim.active;enabled=true;$('#intro').hidden=true;tick();rows.forEach(r=>r.position());if(!sim.active)locate(false);if(rows.length)locateOnArrival=false}
  };
  $('#airClose').onclick=()=>closePops('');
  $('#airWide').onclick=()=>locate(true);
- $('#airOff').onclick=()=>{enabled=false;pending?.abort();pending=null;checked=next=snapshot=0;clear();update();closePops('')};
+ $('#airOff').onclick=()=>{sim.set(false);enabled=false;pending?.abort();pending=null;checked=next=snapshot=0;clear();update();closePops('')};
  $('#airUpdate').onclick=load;
  setInterval(tick,1000);document.addEventListener('visibilitychange',tick);open.disabled=false
 }
